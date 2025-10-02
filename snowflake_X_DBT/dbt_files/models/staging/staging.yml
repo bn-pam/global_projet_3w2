@@ -1,0 +1,55 @@
+# document permettant de détailler et commenter les sources de données de destination (modèles) dans dbt
+version: 2
+
+models:
+  - name: clean_trips
+    description: "Ce modèle nettoie les données brutes des trajets."
+    columns:
+    - name: VENDORID
+      description: "Un code identifiant le fournisseur de technologie du taximètre. Permet d'analyser la répartition du marché entre les fournisseurs."
+    - name: PASSENGER_COUNT
+      description: "Le nombre de passagers dans le véhicule, rapporté par le chauffeur. Pour analyser le taux d'occupation des taxis et les types de trajets (seul, en groupe)."
+    - name: TRIP_DISTANCE
+      description: "La distance du trajet en miles, rapportée par le taximètre. Métrique fondamentale pour calculer des KPIs comme le coût par mile ou la vitesse."
+    - name: RATECODEID
+      description: "Le code tarifaire final appliqué au trajet. Essentiel pour filtrer les types de course (ex:aéroport) et analyser la tarification."
+    - name: STORE_AND_FWD_FLAG
+      description: "Un indicateur qui signale si la donnée du trajet a été stockée dans la mémoire du véhicule avant d'être envoyée au serveur. Utile pour identifier des trajets avec une potentielle latence de données, souvent dans des zones à faible connectivité."
+    - name: PULOCATIONID
+      description: "L'identifiant de la zone de taxi où le trajet a commencé (Pickup Location ID). Clé étrangère à joindre avec une table de dimension des zones (`dim_locations`) pour analyser les trajets par quartier ou zone de départ."
+    - name: DOLOCATIONID
+      description: "L'identifiant de la zone de taxi où le trajet s'est terminé (Dropoff Location ID). Clé étrangère à joindre avec une table de dimension des zones (`dim_locations`) pour analyser les trajets par quartier ou zone d'arrivée."
+    - name: PAYMENT_TYPE
+      description: "Un code identifiant la méthode de paiement. Permet d'analyser les habitudes de paiement et les revenus par type de paiement."
+    - name: FARE_AMOUNT
+      description: "Le coût du trajet basé sur le temps et la distance, avant taxes et pourboires."
+    - name: EXTRA
+      description: "Frais supplémentaires divers, incluant les surcharges pour les heures de pointe et la nuit."
+    - name: MTA_TAX
+      description: "Taxe de 0,50$ imposée par la MTA (Metropolitan Transportation Authority)."
+    - name: TIP_AMOUNT
+      description: "Le montant du pourboire ajouté par le client."
+    - name: TOLLS_AMOUNT
+      description: "Le montant total de tous les péages payés pendant le trajet."
+    - name: IMPROVEMENT_SURCHARGE
+      description: "Surcharge de 0,30$ pour l'amélioration des véhicules, imposée par la TLC."
+    - name: TOTAL_AMOUNT
+      description: "Le montant total payé par le passager (incluant tous les frais, taxes, péages et pourboires)."
+    - name: CONGESTION_SURCHARGE
+      description: "Surcharge de 2,50$ pour les trajets dans les zones de congestion désignées."
+    - name: PICKUP_DATETIME
+      description: "Date et heure exactes du début du trajet (prise en charge du passager)."
+    - name: DROPOFF_DATETIME
+      description: "Date et heure exactes de la fin du trajet (dépose du passager)."
+    - name: TRIP_DURATION_MIN
+      description: "Durée totale du trajet en minutes, calculée à partir de `pickup_datetime` et `dropoff_datetime`."
+    - name: TIP_PERCENT
+      description: "Pourcentage du pourboire par rapport au montant total, calculé comme `(tip_amount / total_amount) * 100`."
+    - name: AVG_SPEED_MPH
+      description: "Vitesse moyenne du trajet en miles par heure, calculée comme `trip_distance / (trip_duration_min / 60)`."
+    - name: PICKUP_DAY
+      description: "Le jour du mois (1-31) où le trajet a commencé, extrait de `pickup_datetime`."
+    - name: PICKUP_HOUR
+      description: "L'heure (0-23) où le trajet a commencé, extraite de `pickup_datetime`."
+    - name: PICKUP_MONTH
+      description: "Le mois (1-12) où le trajet a commencé, extrait de `pickup_datetime`."

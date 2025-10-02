@@ -1,0 +1,18 @@
+version: "3.8"  # Version de Docker Compose
+
+services:  # Déclaration des services (conteneurs) que tu souhaites exécuter
+  myapp:  # Nom du service, ici ton application
+    build:  # Indique que l'image sera construite à partir d'un Dockerfile
+      context: ./app  # Le répertoire où Docker recherchera le Dockerfile et tous les fichiers nécessaires à la construction
+      dockerfile: Dockerfile  # Le nom du fichier Dockerfile, ici il est bien nommé "Dockerfile"
+    image: mon-app-meteo6:latest  # L'image construite sera taguée sous le nom "mon-app-meteo4" avec le tag "latest"
+    environment:
+      DB_HOST: ${DB_HOST}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_DRIVER: ${DB_DRIVER}
+      DB_PORT: ${DB_PORT}
+      API_KEY: ${API_KEY}
+    ports:  # Expose les ports du conteneur vers ton hôte local
+      - "8080:8000"  # Redirige le port 8080 du conteneur vers le port 8080 sur l'hôte

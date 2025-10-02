@@ -1,0 +1,129 @@
+# routers.py pour définir les routes de l'API
+from schemas import DataMeteoMagasins, VilleMeteoCatProduits, DataMeteoVille, MagMeteoCatProduits # Importe les schémas Pydantic pour la validation des données
+from database_app import get_db # Importe la dépendance de session BDD
+from crud import get_ville_meteo_from_db_orm, get_mag_meteo_from_db_orm, get_ville_catproduit_from_db_orm, get_mag_catproduit_from_db_orm # Importe la fonction CRUD pour récupérer les données
+from auth import check_api_key # Importe la fonction de vérification du secret API
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from typing import List # Pour typer la réponse comme une liste
+
+router = APIRouter() # Crée un routeur FastAPI pour organiser les routes
+
+
+# Route pour récupérer les données météo par ville
+@router.get(
+    "/ville-meteo/{code_postal}", # URL de l'endpoint
+    dependencies=[Depends(check_api_key)], # Vérifie le secret API avant d'accéder à l'endpoint
+    response_model=List[DataMeteoVille], # Définit le format de la réponse attendue
+    tags=["BDD SQL CatMagMeteo"] # Pour la documentation Swagger UI
+)
+async def read_azure_meteo_ville(code_postal: int, db: Session = Depends(get_db)):
+    """
+    Endpoint pour récupérer la météo d'une ville grâce à son code postal, depuis la BDD Azure SQL.
+    Par exemple La ville d'Annecy avec le code postal: 74000.
+
+    L'Endpoint injecte une session DB via Depends(get_db) et appelle la fonction CRUD.
+    """
+    print(f"Router: Requête reçue pour code_postal: {code_postal}")
+    try:
+        data_meteo = get_ville_meteo_from_db_orm(db=db, code_postal_param=code_postal)
+        if not data_meteo:
+            # Si la fonction crud retourne une liste vide, on peut le gérer ici
+            print(f"Router: Aucune donnée météo trouvée pour le code_postal: {code_postal}")
+            # On pourrait retourner 404 ou juste la liste vide selon le besoin
+            raise HTTPException(status_code=404, detail="données météos non trouvées pour ce code postal")
+        return data_meteo # FastAPI utilisera response_model pour valider/formater
+
+    except Exception as e:
+        # Gérer les erreurs potentielles venant du CRUD ou d'ailleurs
+        print(f"Router: Erreur lors de la récupération des données météo pour le code_postal {code_postal}: {e}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur lors de l'accès aux données.")
+
+
+# Route pour récupérer les données météo par magasin
+@router.get(
+    "/magasin-meteo/{code_postal}", # URL de l'endpoint
+    dependencies=[Depends(check_api_key)], # Vérifie le secret API avant d'accéder à l'endpoint
+    response_model=List[DataMeteoMagasins], # Définit le format de la réponse attendue
+    tags=["BDD SQL CatMagMeteo"] # Pour la documentation Swagger UI
+)
+async def read_azure_meteo_mag(code_postal: int, db: Session = Depends(get_db)):
+    """
+    Endpoint pour récupérer la météo d'un magasin situé dans une ville (grâce au code postal du magasin), depuis la BDD Azure SQL.
+    Par exemple pour le magasin de Lesquin le code_postal est 59810.
+    Injecte une session DB via Depends(get_db) et appelle la fonction CRUD.
+    """
+    print(f"Router: Requête reçue pour le code_postal: {code_postal}")
+    try:
+        data_meteo = get_mag_meteo_from_db_orm(db=db, code_postal_param=code_postal)
+        if not data_meteo:
+            # Si la fonction crud retourne une liste vide, on peut le gérer ici
+            print(f"Router: Aucune donnée météo trouvée pour le code_postal: {code_postal}")
+            # On pourrait retourner 404 ou juste la liste vide selon le besoin
+            raise HTTPException(status_code=404, detail="données météos non trouvées pour ce code postal")
+        return data_meteo # FastAPI utilisera response_model pour valider/formater
+
+    except Exception as e:
+        # Gérer les erreurs potentielles venant du CRUD ou d'ailleurs
+        print(f"Router: Erreur lors de la récupération des donnée météo pour le code_postal {code_postal}: {e}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur lors de l'accès aux données.")
+
+
+# Route pour récupérer les catégories de produit suggérées par ville en fonction de la météo
+@router.get(
+    "/ville-catproduit/{code_postal}", # URL de l'endpoint
+    dependencies=[Depends(check_api_key)], # Vérifie le secret API avant d'accéder à l'endpoint
+    response_model=List[VilleMeteoCatProduits], # Définit le format de la réponse attendue
+    tags=["BDD SQL CatMagMeteo"] # Pour la documentation Swagger UI
+)
+async def read_azure_catproduit_ville(code_postal: int, db: Session = Depends(get_db)):
+    """
+    Endpoint pour récupérer la catégorie et la sous-catégorie de produit suggérée pour la météo d'une ville donnée, grâce à son code postal, depuis la BDD Azure SQL.
+    Par exemple La ville d'Annecy avec le code postal est 74000.
+    Par exemple pour la ville de Cahmonix le code_postal est 74400.
+    Injecte une session DB via Depends(get_db) et appelle la fonction CRUD.
+    """
+    print(f"Router: Requête reçue pour code_postal: {code_postal}")
+    try:
+        data_catpdtville = get_ville_catproduit_from_db_orm(db=db, code_postal_param=code_postal)
+        if not data_catpdtville:
+            # Si la fonction crud retourne une liste vide, on peut le gérer ici
+            print(f"Router: Aucune donnée météo trouvée pour le code_postal: {code_postal}")
+            # On pourrait retourner 404 ou juste la liste vide selon le besoin
+            raise HTTPException(status_code=404, detail="données météos non trouvées pour ce code postal")
+        return data_catpdtville # FastAPI utilisera response_model pour valider/formater
+
+    except Exception as e:
+        # Gérer les erreurs potentielles venant du CRUD ou d'ailleurs
+        print(f"Router: Erreur lors de la récupération des données météo pour le code_postal {code_postal}: {e}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur lors de l'accès aux données.")
+
+# Route pour récupérer les catégories de produit suggérées par magasin en fonction de la météo
+@router.get(
+    "/mag-catproduit/{code_postal}",  # URL de l'endpoint
+    dependencies=[Depends(check_api_key)], # Vérifie le secret API avant d'accéder à l'endpoint
+    response_model=List[MagMeteoCatProduits],  # Définit le format de la réponse attendue
+    tags=["BDD SQL CatMagMeteo"]  # Pour la documentation Swagger UI
+)
+async def read_azure_catproduit_mag(code_postal: int, db: Session = Depends(get_db)):
+    """
+    Endpoint pour récupérer la catégorie et la sous-catégorie de produit suggérée pour la météo d'un magasin situé
+    dans une ville donnée, grâce à son code postal, depuis la BDD Azure SQL.
+    --> Par exemple La ville d'Annecy avec le code postal est 74000.
+    --> Par exemple pour la ville de Cahmonix le code_postal est 74400.
+    Injecte une session DB via Depends(get_db) et appelle la fonction CRUD.
+    """
+    print(f"Router: Requête reçue pour code_postal: {code_postal}")
+    try:
+        data_catpdtmag = get_mag_catproduit_from_db_orm(db=db, code_postal_param=code_postal)
+        if not data_catpdtmag:
+            # Si la fonction crud retourne une liste vide, on peut le gérer ici
+            print(f"Router: Aucune donnée météo trouvée pour le code_postal: {code_postal}")
+            # On pourrait retourner 404 ou juste la liste vide selon le besoin
+            raise HTTPException(status_code=404, detail="données météos non trouvées pour ce code postal")
+        return data_catpdtmag  # FastAPI utilisera response_model pour valider/formater
+
+    except Exception as e:
+        # Gérer les erreurs potentielles venant du CRUD ou d'ailleurs
+        print(f"Router: Erreur lors de la récupération des données météo pour le code_postal {code_postal}: {e}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur lors de l'accès aux données.")

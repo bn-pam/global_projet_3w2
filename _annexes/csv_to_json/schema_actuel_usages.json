@@ -1,0 +1,339 @@
+{
+  "creationTime": "1729851394815",
+  "description": "",
+  "etag": "CQyA021vFBG4eZK8BXHEgw==",
+  "id": "valiuz-fin-ops:databricks_billing.usage",
+  "kind": "bigquery#table",
+  "lastModifiedTime": "1738879909077",
+  "location": "EU",
+  "numActiveLogicalBytes": "36828677",
+  "numActivePhysicalBytes": "4768611",
+  "numBytes": "48329361",
+  "numCurrentPhysicalBytes": "6295760",
+  "numLongTermBytes": "11500684",
+  "numLongTermLogicalBytes": "11500684",
+  "numLongTermPhysicalBytes": "1527149",
+  "numPartitions": "91",
+  "numRows": "102934",
+  "numTimeTravelPhysicalBytes": "0",
+  "numTotalLogicalBytes": "48329361",
+  "numTotalPhysicalBytes": "6295760",
+  "schema": {
+    "fields": [
+      {
+        "description": "ID of the account this report was generated for",
+        "mode": "NULLABLE",
+        "name": "account_id",
+        "type": "STRING"
+      },
+      {
+        "description": "ID of the Workspace this usage was associated with",
+        "mode": "NULLABLE",
+        "name": "workspace_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Unique ID for this usage record",
+        "mode": "NULLABLE",
+        "name": "record_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Name of the SKU",
+        "mode": "NULLABLE",
+        "name": "sku_name",
+        "type": "STRING"
+      },
+      {
+        "description": "Cloud this usage is relevant for. Possible values are AWS, AZURE, and GCP.",
+        "mode": "NULLABLE",
+        "name": "cloud",
+        "type": "STRING"
+      },
+      {
+        "description": "The start time relevant to this usage record. Timezone information is recorded at the end of the value with +00:00 representing UTC timezone.",
+        "mode": "NULLABLE",
+        "name": "usage_start_time",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "The end time relevant to this usage record. Timezone information is recorded at the end of the value with +00:00 representing UTC timezone.",
+        "mode": "NULLABLE",
+        "name": "usage_end_time",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Date of the usage record, this field can be used for faster aggregation by date",
+        "mode": "NULLABLE",
+        "name": "usage_date",
+        "type": "DATE"
+      },
+      {
+        "description": "Tags applied by the users to this usage. Includes compute resource tags and jobs tags.",
+        "fields": [
+          {
+            "fields": [
+              {
+                "mode": "REQUIRED",
+                "name": "key",
+                "type": "STRING"
+              },
+              {
+                "mode": "NULLABLE",
+                "name": "value",
+                "type": "STRING"
+              }
+            ],
+            "mode": "REPEATED",
+            "name": "key_value",
+            "type": "RECORD"
+          }
+        ],
+        "mode": "NULLABLE",
+        "name": "custom_tags",
+        "type": "RECORD"
+      },
+      {
+        "description": "Unit this usage is measured in. Possible values include DBUs.",
+        "mode": "NULLABLE",
+        "name": "usage_unit",
+        "type": "STRING"
+      },
+      {
+        "mode": "NULLABLE",
+        "name": "usage_quantity",
+        "type": "FLOAT"
+      },
+      {
+        "description": "System-provided metadata about the usage, including IDs for compute resources and jobs (if applicable). See [Analyze usage metadata](https://docs.databricks.com/en/admin/system-tables/billing.html#usage-metadata).",
+        "fields": [
+          {
+            "mode": "NULLABLE",
+            "name": "cluster_id",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "job_id",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "warehouse_id",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "instance_pool_id",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "node_type",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "job_run_id",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "notebook_id",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "dlt_pipeline_id",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "endpoint_name",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "endpoint_id",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "dlt_update_id",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "dlt_maintenance_id",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "run_name",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "job_name",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "notebook_path",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "central_clean_room_id",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "source_region",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "destination_region",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "app_id",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "app_name",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "metastore_id",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "private_endpoint_name",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "storage_api_type",
+            "type": "STRING"
+          }
+        ],
+        "mode": "NULLABLE",
+        "name": "usage_metadata",
+        "type": "RECORD"
+      },
+      {
+        "description": "System-provided metadata about the identities involved in the usage. See [Analyze identity metadata](https://docs.databricks.com/en/admin/system-tables/billing.html#identity-metadata).",
+        "fields": [
+          {
+            "mode": "NULLABLE",
+            "name": "run_as",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "created_by",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "owned_by",
+            "type": "STRING"
+          }
+        ],
+        "mode": "NULLABLE",
+        "name": "identity_metadata",
+        "type": "RECORD"
+      },
+      {
+        "description": "Whether the record is original, a retraction, or a restatement. The value is ORIGINAL unless the record is related to a correction. See [Analyze correction records](https://docs.databricks.com/en/admin/system-tables/billing.html#record-type).",
+        "mode": "NULLABLE",
+        "name": "record_type",
+        "type": "STRING"
+      },
+      {
+        "description": "Date the record was ingested into the usage table.",
+        "mode": "NULLABLE",
+        "name": "ingestion_date",
+        "type": "DATE"
+      },
+      {
+        "description": "The product that originated the usage. Some products can be billed as different SKUs. For possible values, see [View information about the product associated with the usage](https://docs.databricks.com/en/admin/system-tables/billing.html#features).",
+        "mode": "NULLABLE",
+        "name": "billing_origin_product",
+        "type": "STRING"
+      },
+      {
+        "description": "Details about the specific product features used.",
+        "fields": [
+          {
+            "mode": "NULLABLE",
+            "name": "jobs_tier",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "sql_tier",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "dlt_tier",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "is_serverless",
+            "type": "BOOLEAN"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "is_photon",
+            "type": "BOOLEAN"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "serving_type",
+            "type": "STRING"
+          },
+          {
+            "fields": [
+              {
+                "mode": "NULLABLE",
+                "name": "connectivity_type",
+                "type": "STRING"
+              }
+            ],
+            "mode": "NULLABLE",
+            "name": "networking",
+            "type": "RECORD"
+          }
+        ],
+        "mode": "NULLABLE",
+        "name": "product_features",
+        "type": "RECORD"
+      },
+      {
+        "description": "The type of usage attributed to the product or workload for billing purposes. Possible values are COMPUTE_TIME, STORAGE_SPACE, NETWORK_BYTES, API_CALLS, TOKEN, or GPU_TIME.",
+        "mode": "NULLABLE",
+        "name": "usage_type",
+        "type": "STRING"
+      }
+    ]
+  },
+  "selfLink": "https://bigquery.googleapis.com/bigquery/v2/projects/valiuz-fin-ops/datasets/databricks_billing/tables/usage",
+  "tableReference": {
+    "datasetId": "databricks_billing",
+    "projectId": "valiuz-fin-ops",
+    "tableId": "usage"
+  },
+  "timePartitioning": {
+    "type": "DAY"
+  },
+  "type": "TABLE"
+}

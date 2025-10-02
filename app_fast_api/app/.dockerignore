@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.git/
+.gitignore
+.dockerignore
+docker-compose.yml
+README.md
+tests/
+*.db
+*.sqlite3
+.env #Fichiers d'environnement locaux

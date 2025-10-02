@@ -1,0 +1,554 @@
+[
+    {
+        "nom": "460 rue Auguste Biblocq\nRoute de Berck\n62155 Merlimont\n+33 3 21 89 66 00",
+        "url": "https://www.leroymerlin.fr/magasins/merlimont-le-touquet-paris-plage.html"
+    },
+    {
+        "nom": "avenue De L'Ancien Village\nZone Commerciale Auchan-Route Nationale 1\n59760 Grande Synthe\n+33 3 28 58 75 58",
+        "url": "https://www.leroymerlin.fr/magasins/grande-synthe-dunkerque.html"
+    },
+    {
+        "nom": "Leroy Merlin\nAvenue des Anciens Combattants d'AFN\nCentre Commercial La Madeleine\n28000 Chartres\n+33 2 37 28 48 00",
+        "url": "https://www.leroymerlin.fr/magasins/chartres.html"
+    },
+    {
+        "nom": "Avenue des 40 Journaux\nCentre Commercial Le Lac\n33300 Bordeaux\n+33 5 56 69 23 45",
+        "url": "https://www.leroymerlin.fr/magasins/bordeaux.html"
+    },
+    {
+        "nom": "31 Rue Paulin Richier\nCentre Commercial La Croisette\n08000 Charleville Mézières\n+33 3 24 33 69 00",
+        "url": "https://www.leroymerlin.fr/magasins/charleville-mezieres.html"
+    },
+    {
+        "nom": "51 Rue de Douai\n59810 Lesquin\n+33 3 20 60 00 01",
+        "url": "https://www.leroymerlin.fr/magasins/lesquin-lille.html"
+    },
+    {
+        "nom": "LEROY MERLIN\nRue Charles Péguy\n67200 Strasbourg\n+33 3 88 10 47 47",
+        "url": "https://www.leroymerlin.fr/magasins/strasbourg.html"
+    },
+    {
+        "nom": "Boulevard de l'Aviation Bizanos\n64004 Pau\n+33 5 59 90 34 00",
+        "url": "https://www.leroymerlin.fr/magasins/pau.html"
+    },
+    {
+        "nom": "Route De Saint-Omer - Route Nationale 42\ncentre commercial Auchan Côte D'Opale\n62280 Saint-Martin-Boulogne\n+33 3 21 10 21 10",
+        "url": "https://www.leroymerlin.fr/magasins/saint-martin-boulogne-boulogne-sur-mer.html"
+    },
+    {
+        "nom": "2 Rue Aulnaye Dracourt\nZI de la bonde\n91300 Massy\n+33 1 69 53 59 59",
+        "url": "https://www.leroymerlin.fr/magasins/massy.html"
+    },
+    {
+        "nom": "rue Freyssinet\nEspace commercial - Z.A.C. du Douvenant\n22360 Langueux\n+33 2 96 52 42 10",
+        "url": "https://www.leroymerlin.fr/magasins/saint-brieuc.html"
+    },
+    {
+        "nom": "rue Des Commandos D'Afrique\nZ.A. des Espaluns\n83160 La Valette-du-Var\n+33 4 94 08 69 08",
+        "url": "https://www.leroymerlin.fr/magasins/valette-du-var-toulon.html"
+    },
+    {
+        "nom": "Rue Léon Foucault\nRoute de St-Pol\n62000 Arras\n+33 3 21 21 28 28",
+        "url": "https://www.leroymerlin.fr/magasins/arras.html"
+    },
+    {
+        "nom": "90 Avenue Henri Vigneau\nCS10022\n33693 Mérignac\n+33 5 56 34 39 02",
+        "url": "https://www.leroymerlin.fr/magasins/merignac-bordeaux.html"
+    },
+    {
+        "nom": "Leroy Merlin Hautmont Maubeuge\nRue de l'espérance\nCentre Commercial Auchan\n59330 Hautmont\n+33 3 27 64 02 02",
+        "url": "https://www.leroymerlin.fr/magasins/hautmont-maubeuge.html"
+    },
+    {
+        "nom": "LEROY MERLIN\n2, allée du Haut Poitou - RN 10\nEspace commercial Les Portes du Futur\n86360 Chasseneuil-du-Poitou\n+33 5 49 62 81 81",
+        "url": "https://www.leroymerlin.fr/magasins/chasseneuil-du-poitou-poitiers.html"
+    },
+    {
+        "nom": "Leroy Merlin Hauconcourt\nZone Industrielle d'Hauconcourt\nZi Talange Hauconcourt\n57280 Hauconcourt\n+33 3 87 51 55 56",
+        "url": "https://www.leroymerlin.fr/magasins/hauconcourt-metz.html"
+    },
+    {
+        "nom": "5 rue Ordronneau\nCP 2512\n44406 Rezé\n+33 2 51 70 77 77",
+        "url": "https://www.leroymerlin.fr/magasins/nantes-reze.html"
+    },
+    {
+        "nom": "191 route d'Angers\nEspace Commercial le Pressoir Franc\n49124 St-Barthélemy-d'Anjou\n+33 2 41 27 21 30",
+        "url": "https://www.leroymerlin.fr/magasins/saint-barthelemy-d-anjou-angers.html"
+    },
+    {
+        "nom": "52, rue Rambuteau\n75003 Paris\n+33 1 44 54 66 66",
+        "url": "https://www.leroymerlin.fr/magasins/paris-beaubourg.html"
+    },
+    {
+        "nom": "Leroy Merlin\n35, Route de Frouard\n54250 Champigneulles\n+33 3 83 31 20 67",
+        "url": "https://www.leroymerlin.fr/magasins/nancy-nord-champigneulles.html"
+    },
+    {
+        "nom": "rue Louis Blériot\nEspace commercial la Petite Arche\n37100 Tours\n+33 2 47 49 10 10",
+        "url": "https://www.leroymerlin.fr/magasins/tours-nord.html"
+    },
+    {
+        "nom": "32 rue Henri Spriet\n14120 Mondeville\n+33 2 31 82 40 33",
+        "url": "https://www.leroymerlin.fr/magasins/caen-mondeville.html"
+    },
+    {
+        "nom": "Chemin de Barboussade\nCentre Commercial Auchan Canto Perdrix\n13500 Martigues\n+33 4 42 42 11 11",
+        "url": "https://www.leroymerlin.fr/magasins/martigues-marseille.html"
+    },
+    {
+        "nom": "7, rue de Lisbonne\nZAC de Nanteuil\n93110 Rosny-sous-bois\n+33 1 48 94 76 76",
+        "url": "https://www.leroymerlin.fr/magasins/rosny-sous-bois.html"
+    },
+    {
+        "nom": "Leroy merlin\nCentre Commercial Carrefour\nLe Clos aux Antes\n76410 Tourville-la-Rivière\n+33 2 35 77 56 56",
+        "url": "https://www.leroymerlin.fr/magasins/tourville-la-riviere-rouen.html"
+    },
+    {
+        "nom": "LEROY MERLIN\nrue Honoré Martin\nCentre Commercial Plan De Campagne\n13480 Cabriès\n+33 4 42 10 61 10",
+        "url": "https://www.leroymerlin.fr/magasins/cabries-marseille.html"
+    },
+    {
+        "nom": "Leroy Merlin\nZA de la Ronce\n76230 Isneauville\n+33 2 35 59 66 00",
+        "url": "https://www.leroymerlin.fr/magasins/isneauville-rouen.html"
+    },
+    {
+        "nom": "8 Rue le Gréco\nCentre Commercial Carrefour\n80085 Amiens\n+33 3 22 66 23 00",
+        "url": "https://www.leroymerlin.fr/magasins/amiens.html"
+    },
+    {
+        "nom": "Leroy Merlin Bayonne\n95 Avenue du 8 Mai 1945\n64100 Bayonne\n+33 5 59 31 47 60",
+        "url": "https://www.leroymerlin.fr/magasins/bayonne.html"
+    },
+    {
+        "nom": "121, avenue du Vieux Chemin St-Denis\n92230 Gennevilliers\n+33 1 41 47 71 00",
+        "url": "https://www.leroymerlin.fr/magasins/gennevilliers.html"
+    },
+    {
+        "nom": "Leroy Merlin\nAllée jean coulon\nRoute nationale 3\n93190 Livry Gargan\n+33 1 41 52 50 50",
+        "url": "https://www.leroymerlin.fr/magasins/livry-gargan.html"
+    },
+    {
+        "nom": "LEROY MERLIN FORBACH\nZone industrielle carrefour de l'Europe\nCentre Commercial Europe\n57600 Forbach\n+33 3 87 84 67 67",
+        "url": "https://www.leroymerlin.fr/magasins/forbach.html"
+    },
+    {
+        "nom": "04 rue des prés\nZac Des Prés\n90400 Andelnans\n+33 3 84 54 57 57",
+        "url": "https://www.leroymerlin.fr/magasins/andelnans-belfort.html"
+    },
+    {
+        "nom": "LEROY MERLIN\nCentre commercial Grand Littoral\nZac De Saint-André\n13464 Marseille\n+33 4 95 06 36 00",
+        "url": "https://www.leroymerlin.fr/magasins/grand-littoral-marseille.html"
+    },
+    {
+        "nom": "Rue de la Butte aux Bergers\nZAC du Tuboeuf\n77170 Brie-Comte-Robert\n+33 1 60 62 63 00",
+        "url": "https://www.leroymerlin.fr/magasins/brie-comte-robert.html"
+    },
+    {
+        "nom": "154, rue des Métiers\nZAC des Jaux\n60880 Jaux\n+33 3 44 90 01 90",
+        "url": "https://www.leroymerlin.fr/magasins/jaux-compiegne.html"
+    },
+    {
+        "nom": "Leroy Merlin Nîmes\n230 Avenue Jean Prouvé\nBP 68214\n30942 Nîmes\n+33 4 66 04 39 39",
+        "url": "https://www.leroymerlin.fr/magasins/nimes.html"
+    },
+    {
+        "nom": "463 avenue de Limoges\n79000 NIORT\n+33 5 49 25 47 47",
+        "url": "https://www.leroymerlin.fr/magasins/niort.html"
+    },
+    {
+        "nom": "Leroy Merlin\n1 rue du KestlerHof\nService Retrait Marchandise\n67500 HAGUENAU\n+33 3 88 73 54 54",
+        "url": "https://www.leroymerlin.fr/magasins/haguenau.html"
+    },
+    {
+        "nom": "Centre Commercial Auchan\nZone petit Menin\n59960 Neuville-en-Ferrain\n+33 3 20 69 02 70",
+        "url": "https://www.leroymerlin.fr/magasins/neuville-en-ferrain-lille.html"
+    },
+    {
+        "nom": "Avenue de Saint Juéry\n81000 Albi\n+33 5 81 40 22 00",
+        "url": "https://www.leroymerlin.fr/magasins/albi.html"
+    },
+    {
+        "nom": "Leroy Merlin Saint ouen\n9 rue Ardoin\n93400 Saint-Ouen\n+33 1 49 21 40 40",
+        "url": "https://www.leroymerlin.fr/magasins/saint-ouen-paris.html"
+    },
+    {
+        "nom": "1 avenue Jean-René Lagasse\n31130 Balma\n+33 5 62 16 47 47",
+        "url": "https://www.leroymerlin.fr/magasins/balma-toulouse.html"
+    },
+    {
+        "nom": "LEROY MERLIN\n2 rue Marie Curie\nZAC du perget\n31770 Colomiers\n+33 5 34 36 13 00",
+        "url": "https://www.leroymerlin.fr/magasins/toulouse-colomiers.html"
+    },
+    {
+        "nom": "Avenue de la Châtre\nZone commerciale \"le forum\"\n36000 Le Poinçonnet\n+33 2 54 61 37 10",
+        "url": "https://www.leroymerlin.fr/magasins/poinconnet-chateauroux.html"
+    },
+    {
+        "nom": "Rue Henri Delaunay\nZAC Cornillon Nord\n93216 St Denis-la-Plaine\n+33 1 55 93 99 50",
+        "url": "https://www.leroymerlin.fr/magasins/saint-denis-la-plaine.html"
+    },
+    {
+        "nom": "Rue du Général de Gaulle\nCentre Commercial Régional BAY 2\n77090 Collegien\n+33 1 60 33 30 30",
+        "url": "https://www.leroymerlin.fr/magasins/collegien-marne-la-vallee.html"
+    },
+    {
+        "nom": "LEROY MERLIN TASSIN\n12, avenue Victor Hugo\n69160 Tassin la Demi Lune\n+33 4 72 32 58 58",
+        "url": "https://www.leroymerlin.fr/magasins/tassin-la-demi-lune-lyon.html"
+    },
+    {
+        "nom": "Avenue François Chardigny\n13396 Marseille\n+33 4 91 19 56 00",
+        "url": "https://www.leroymerlin.fr/magasins/valentine-marseille.html"
+    },
+    {
+        "nom": "rue Antoine De Saint-Exupéry\nZAC de Frocourt\n54180 Houdemont\n+33 3 83 57 46 46",
+        "url": "https://www.leroymerlin.fr/magasins/houdemont-nancy-sud.html"
+    },
+    {
+        "nom": "Boulevard St Jean\nAngle rue Chappe\n63100 Clermont-Ferrand\n+33 4 73 91 28 26",
+        "url": "https://www.leroymerlin.fr/magasins/clermont-ferrand.html"
+    },
+    {
+        "nom": "Leroy Merlin Mâcon\n448 rue Jacquard RN 6\n03 85 29 23 76\n71000 Mâcon\n+33 3 85 29 23 76",
+        "url": "https://www.leroymerlin.fr/magasins/macon.html"
+    },
+    {
+        "nom": "Chemin des Fuguières\n06220 Vallauris\n+33 4 97 21 82 00",
+        "url": "https://www.leroymerlin.fr/magasins/vallauris-antibes.html"
+    },
+    {
+        "nom": "1 rue de Belgique\nZI de Beaulieu 2\n17138 Puilboreau\n+33 5 46 68 32 32",
+        "url": "https://www.leroymerlin.fr/magasins/puilboreau-rochelle.html"
+    },
+    {
+        "nom": "Avenue de la Baumone\nZAC Pastre II\n13400 Aubagne\n+33 4 42 84 60 00",
+        "url": "https://www.leroymerlin.fr/magasins/aubagne-marseille.html"
+    },
+    {
+        "nom": "2-12 rue François Mitterrand\n94200 Ivry-sur-Seine\n+33 1 56 20 86 00",
+        "url": "https://www.leroymerlin.fr/magasins/ivry-sur-seine.html"
+    },
+    {
+        "nom": "avenue Fritz Lang\nZAC de la croix Bonnet\n78390 Bois d'Arcy\n+33 1 30 14 28 28",
+        "url": "https://www.leroymerlin.fr/magasins/bois-d-arcy-versailles.html"
+    },
+    {
+        "nom": "Rue du Docteur Creusat\nActipôle la Neuvillette\n51160 Reims\n+33 3 26 77 82 82",
+        "url": "https://www.leroymerlin.fr/magasins/neuvillette-reims.html"
+    },
+    {
+        "nom": "LEROY MERLIN\n92 Boulevard Solidarité\n57070 Metz\n+33 3 87 37 00 00",
+        "url": "https://www.leroymerlin.fr/magasins/technopole-metz.html"
+    },
+    {
+        "nom": "Leroy Merlin\nrue De La Bourdonnais\nZ.A. Atlantheix\n56450 Theix-Noyalo\n+33 2 97 54 55 55",
+        "url": "https://www.leroymerlin.fr/magasins/theix-vannes.html"
+    },
+    {
+        "nom": "Zone d'activité économique Du Pluvignon\nRocade Nord - Village De La Forme\n35830 Betton\n+33 2 23 27 40 40",
+        "url": "https://www.leroymerlin.fr/magasins/rennes-nord-betton.html"
+    },
+    {
+        "nom": "Allée de Fraixinet \"Les carreaux\"\n31120 Roques-sur-Garonne\n+33 5 61 41 42 43",
+        "url": "https://www.leroymerlin.fr/magasins/roques-sur-garonne-toulouse.html"
+    },
+    {
+        "nom": "18 rue De La Gabarre\nCentre Commercial Auchan\n33270 Bouliac\n+33 5 56 21 84 00",
+        "url": "https://www.leroymerlin.fr/magasins/bouliac-bordeaux.html"
+    },
+    {
+        "nom": "Avenue de la Saladelle\nECOPARC Départemental St Aunès\n34130 St-Aunes\n+33 4 67 40 95 00",
+        "url": "https://www.leroymerlin.fr/magasins/saint-aunes-montpellier.html"
+    },
+    {
+        "nom": "Leroy Merlin Annemasse\nRue de Montréal\nZA Ville-la-Grand\n74100 Ville-la-Grand\n+33 4 50 84 63 00",
+        "url": "https://www.leroymerlin.fr/magasins/ville-la-grand-annemasse.html"
+    },
+    {
+        "nom": "chemin Du Prêtre\nZI \"Les Gabares\" - Centre Commercial Auchan\n24650 Chancelade\n+33 5 53 02 29 20",
+        "url": "https://www.leroymerlin.fr/magasins/chancelade-perigueux.html"
+    },
+    {
+        "nom": "7 avenue de l'hippodrome\n33170 Gradignan\n+33 5 56 84 36 00",
+        "url": "https://www.leroymerlin.fr/magasins/gradignan-bordeaux.html"
+    },
+    {
+        "nom": "35 rue Tachard\nCité Hofer\n68790 Morschwiller Le Bas\n+33 3 89 35 97 00",
+        "url": "https://www.leroymerlin.fr/magasins/morschwiller-le-bas-mulhouse.html"
+    },
+    {
+        "nom": "Rue Henri Chrétien\nCentre Commercial Cap Roussillon\n66600 Rivesaltes\n+33 4 68 29 38 00",
+        "url": "https://www.leroymerlin.fr/magasins/rivesaltes.html"
+    },
+    {
+        "nom": "avenue Roger Salengro\nCentre Commercial Auchan Calais\n62100 Calais\n+33 3 21 96 50 50",
+        "url": "https://www.leroymerlin.fr/magasins/calais.html"
+    },
+    {
+        "nom": "Rond point de Tournefou\nZAC La Roche Sud\n85000 La Roche sur Yon\n+33 2 51 08 02 10",
+        "url": "https://www.leroymerlin.fr/magasins/roche-sur-yon.html"
+    },
+    {
+        "nom": "Leroy Merlin\n58 avenue de fouilleuse BP 40211\nproche hippodrome de Saint-Cloud\nCentre commercial Les Hauts de Rueil\n92502 Rueil Malmaison\n+33 1 41 29 35 35",
+        "url": "https://www.leroymerlin.fr/magasins/rueil-malmaison.html"
+    },
+    {
+        "nom": "Rue Guillaume Apollinaire\nZAC Chateaufarine\n25000 Besançon\n+33 3 81 41 71 00",
+        "url": "https://www.leroymerlin.fr/magasins/besancon.html"
+    },
+    {
+        "nom": "rue Du Bois Des Saints-Pères\nZAC de la Plaine du Moulin a vent\n77240 Cesson\n+33 1 64 10 66 40",
+        "url": "https://www.leroymerlin.fr/magasins/melun-cesson.html"
+    },
+    {
+        "nom": "leroy merlin\nRue Jean Jaures\n62131 Verquin\n+33 3 21 63 01 30",
+        "url": "https://www.leroymerlin.fr/magasins/verquin-bethune.html"
+    },
+    {
+        "nom": "avenue Du Général De Gaulle\nZac Les Effamiers - Rd 939 - Bois De Montboulard\n16800 Soyaux\n+33 5 45 20 01 50",
+        "url": "https://www.leroymerlin.fr/magasins/soyaux-angouleme-cognac.html"
+    },
+    {
+        "nom": "avenue De La Condamine\nQuartier de la Motte Mauboule\n26000 Valence\n+33 4 75 78 57 00",
+        "url": "https://www.leroymerlin.fr/magasins/valence.html"
+    },
+    {
+        "nom": "Chemin du Pré Jacquet\nCentre Commercial du Val Thoiry\n01710 Thoiry\n+33 4 50 99 49 99",
+        "url": "https://www.leroymerlin.fr/magasins/thoiry-grand-geneve.html"
+    },
+    {
+        "nom": "LEROY MERLIN\n3 avenue Pierre Mendès France\nRN82\n42270 St Priest en Jarez\n+33 4 77 92 14 14",
+        "url": "https://www.leroymerlin.fr/magasins/saint-priest-en-jarez-saint-etienne.html"
+    },
+    {
+        "nom": "13 Avenue du Général Brosset\nLes 7 chemins\n69390 Vourles\n+33 4 72 15 55 55",
+        "url": "https://www.leroymerlin.fr/magasins/lyon-vourles.html"
+    },
+    {
+        "nom": "Leroy Merlin Perpignan\nRoute d'Espagne\nLe Mas Galté Centre Commercial Auchan\n66000 Perpignan\n+33 4 68 98 47 47",
+        "url": "https://www.leroymerlin.fr/magasins/perpignan.html"
+    },
+    {
+        "nom": "1 Rond-point de la Croix St. Benoît\n95500 Gonesse\n+33 1 34 29 62 62",
+        "url": "https://www.leroymerlin.fr/magasins/gonesse.html"
+    },
+    {
+        "nom": "Lieu-dit \"Le moulin de la Cassadotte\"\n33380 BIGANOS\n+33 5 57 17 08 80",
+        "url": "https://www.leroymerlin.fr/magasins/biganos-bassin-arcachon.html"
+    },
+    {
+        "nom": "Boulevard Jacques CASSINI\nZAC du Cormiers\n49300 CHOLET\n+33 2 41 71 53 53",
+        "url": "https://www.leroymerlin.fr/magasins/cholet.html"
+    },
+    {
+        "nom": "LEROY MERLIN BRIVE/MALEMORT\nAvenue Léonce Bourliaguet\nZAC du Moulin\n19360 MALEMORT-SUR-CORREZE\n+33 5 55 17 42 00",
+        "url": "https://www.leroymerlin.fr/magasins/malemort-sur-correze-brive.html"
+    },
+    {
+        "nom": "7 allée Lacapelette\nZone Lamothe Magnac\n47550 Boé\n+33 5 53 69 81 40",
+        "url": "https://www.leroymerlin.fr/magasins/boe-agen.html"
+    },
+    {
+        "nom": "358, route de Closon\nAccès route de Rumilly, Poisy\n74330 Epagny\n+33 4 50 24 67 67",
+        "url": "https://www.leroymerlin.fr/magasins/epagny-annecy.html"
+    },
+    {
+        "nom": "5 rue Cap Horn\nCentre Commercial Cap Emeraude\n35730 PLEURTUIT\n+33 2 23 15 01 30",
+        "url": "https://www.leroymerlin.fr/magasins/pleurtuit-dinard.html"
+    },
+    {
+        "nom": "LEROY MERLIN\n19 zone d'activité commerciale Claude Chappe\n50470 Tollevast\n+33 2 33 92 73 73",
+        "url": "https://www.leroymerlin.fr/magasins/tollevast-cherbourg.html"
+    },
+    {
+        "nom": "LEROY MERLIN NANTERRE\n140 rue de Sartrouville\n92000 NANTERRE\n+33 1 41 32 42 42",
+        "url": "https://www.leroymerlin.fr/magasins/nanterre.html"
+    },
+    {
+        "nom": "Leroy Merlin\n1 rue Thomas Edison\nZone D'Activité De Kervouyec\n29000 Quimper\n+33 2 98 76 93 30",
+        "url": "https://www.leroymerlin.fr/magasins/quimper.html"
+    },
+    {
+        "nom": "139 avenue DAUMESNIL\n75012 PARIS\n+33 1 44 87 58 58",
+        "url": "https://www.leroymerlin.fr/magasins/daumesnil-paris-12.html"
+    },
+    {
+        "nom": "Avenue De Commerce Et De L'Artisanat\nZac Du Bas, Allée H Cité du Haut Terroir, D917\n59119 WAZIERS\n+33 3 27 08 93 33",
+        "url": "https://www.leroymerlin.fr/magasins/waziers-douai.html"
+    },
+    {
+        "nom": "5, rue des Ginkgo Biloba\nZ.A EPAVILLE\n76290 MONTIVILLIERS\n+33 2 32 79 55 55",
+        "url": "https://www.leroymerlin.fr/magasins/montivilliers-havre.html"
+    },
+    {
+        "nom": "Avenue des Goisses\nZAC des blancs monts\n51350 CORMONTREUIL\n+33 3 26 09 82 60",
+        "url": "https://www.leroymerlin.fr/magasins/cormontreuil-reims.html"
+    },
+    {
+        "nom": "232 avenue du Béarn\nLes Docks de Buchelay\n78200 Buchelay\n+33 1 30 63 09 09",
+        "url": "https://www.leroymerlin.fr/magasins/buchelay-mantes.html"
+    },
+    {
+        "nom": "LEROY MERLIN\n400 Boulevard d'Occitanie\nBoulevard Urbain Ouest\n82000 MONTAUBAN\n+33 5 63 03 95 50",
+        "url": "https://www.leroymerlin.fr/magasins/montauban.html"
+    },
+    {
+        "nom": "159 boulevard Macdonald\n75019 PARIS\n+33 1 40 05 25 25",
+        "url": "https://www.leroymerlin.fr/magasins/paris-19-rosa-parks.html"
+    },
+    {
+        "nom": "Rue Jean-Baptiste Godin\nPAE du Haut-Villé\n60000 BEAUVAIS\n+33 3 44 89 05 50",
+        "url": "https://www.leroymerlin.fr/magasins/beauvais.html"
+    },
+    {
+        "nom": "327 Boulevard Jean Moulin\n83480 Puget-sur-Argens\n+33 4 94 52 48 58",
+        "url": "https://www.leroymerlin.fr/magasins/puget-sur-argens-frejus.html"
+    },
+    {
+        "nom": "Boulevard des Loges\nEx Parc des Expositions\n53940 Saint-Berthevin\n+33 2 43 98 18 60",
+        "url": "https://www.leroymerlin.fr/magasins/saint-berthevin-laval.html"
+    },
+    {
+        "nom": "2 rue Alfred Kastler\n67540 OSTWALD\n+33 3 88 55 12 55",
+        "url": "https://www.leroymerlin.fr/magasins/vigie-ostwald.html"
+    },
+    {
+        "nom": "39 Avenue de Toulouse\nZI Bel Air\n97450 Saint-Louis\n+262 262 38 15 15",
+        "url": "https://www.leroymerlin.fr/magasins/saint-louis-reunion.html"
+    },
+    {
+        "nom": "Route de Mezzavia\nCS 60006\n20167 Ajaccio\n+33 4 95 24 62 24",
+        "url": "https://www.leroymerlin.fr/magasins/ajaccio.html"
+    },
+    {
+        "nom": "Leroy Merlin Limoges\n18 rue Amédée Gordini\nCentre commercial Family Village\nZone Nord\n87280 Limoges\n+33 5 55 37 59 21",
+        "url": "https://www.leroymerlin.fr/magasins/limoges.html"
+    },
+    {
+        "nom": "LEROY MERLIN\n43 rue Michel Ange\nCentre Commercial Duparc\n97438 Sainte-Marie\n+262 262 93 15 15",
+        "url": "https://www.leroymerlin.fr/magasins/sainte-marie-la-reunion-saint-denis.html"
+    },
+    {
+        "nom": "Leroy Merlin\n31 rue Rue De La Héronnière\nZ.A.C. De La Fontaine Au Brun\n44570 Trignac\n+33 2 40 45 80 80",
+        "url": "https://www.leroymerlin.fr/magasins/trignac-saint-nazaire.html"
+    },
+    {
+        "nom": "3694 Route de la Baule\nZAC des Salines\n44350 Guérande\n+33 2 40 11 18 18",
+        "url": "https://www.leroymerlin.fr/magasins/guerande.html"
+    },
+    {
+        "nom": "Centre commercial la Rocade\nRN 193\n20600 Furiani\n+33 4 95 30 90 70",
+        "url": "https://www.leroymerlin.fr/magasins/furiani-bastia.html"
+    },
+    {
+        "nom": "2 passage du rayon vert\nPôle Jules Verne\n80330 Longueau\n+33 3 22 50 31 31",
+        "url": "https://www.leroymerlin.fr/magasins/longueau-amiens-sud.html"
+    },
+    {
+        "nom": "Rue de Versailles\nZ.A.C de Valmy\n59650 Villeneuve d'Ascq\n+33 3 20 43 88 88",
+        "url": "https://www.leroymerlin.fr/magasins/villeneuve-d-ascq-lille.html"
+    },
+    {
+        "nom": "LEROY MERLIN\n642 boulevard Du Mercantour\nQuartier Lingostière - Route départementale 6202\n06200 Nice\n+33 6 44 60 83 83",
+        "url": "https://www.leroymerlin.fr/magasins/nice.html"
+    },
+    {
+        "nom": "Centre commercial Lens 2\n62880 Vendin-le-Vieil\n+33 3 21 74 77 00",
+        "url": "https://www.leroymerlin.fr/magasins/vendin-le-vieil-lens.html"
+    },
+    {
+        "nom": "18 allée De Guerlédan\nParc D'Activités Rocade Sud\n35135 Chantepie\n+33 2 99 41 66 90",
+        "url": "https://www.leroymerlin.fr/magasins/chantepie-rennes-sud.html"
+    },
+    {
+        "nom": "LEROY MERLIN\nZone industrielle Du Belloy, Route Nationale 1\n95560 Montsoult\n+33 1 34 08 33 66",
+        "url": "https://www.leroymerlin.fr/magasins/montsoult.html"
+    },
+    {
+        "nom": "Boulevard du Segrais\nRond point Sean Mac Bride\n77185 Lognes\n+33 1 64 11 79 00",
+        "url": "https://www.leroymerlin.fr/magasins/lognes.html"
+    },
+    {
+        "nom": "LEROY MERLIN\nZAC DE LA CONDAMINE\nCentre Cial CARREFOUR\n34430 St-Jean-de-Védas\n+33 4 67 69 24 25",
+        "url": "https://www.leroymerlin.fr/magasins/saint-jean-de-vedas-montpellier.html"
+    },
+    {
+        "nom": "10 avenue Georges Pompidou\n45140 Ingré\n+33 2 38 70 54 54",
+        "url": "https://www.leroymerlin.fr/magasins/ingre-orleans.html"
+    },
+    {
+        "nom": "Avenue des Hurepoix\nZAC de la Croix Blanche\n91700 Ste Geneviève des Bois\n+33 1 69 25 50 00",
+        "url": "https://www.leroymerlin.fr/magasins/sainte-genevieve-des-bois-croix-blanche.html"
+    },
+    {
+        "nom": "chemin Du Poirier Charles Guérin\nCentre Commercial de l'Oseraie\n95520 Osny\n+33 1 34 35 11 35",
+        "url": "https://www.leroymerlin.fr/magasins/osny.html"
+    },
+    {
+        "nom": "276, avenue du Grand Sud\nBP 439\n37174 Chambray-les-Tours\n+33 2 47 80 60 60",
+        "url": "https://www.leroymerlin.fr/magasins/chambray-les-tours-tours-sud.html"
+    },
+    {
+        "nom": "",
+        "url": "https://www.leroymerlin.fr/magasins/chelles.html"
+    },
+    {
+        "nom": "Leroy Merlin Le Mans Mulsanne\nRoute de Tours\nZone d'activité du Cormier L'Arche\n72230 Mulsanne\n+33 2 43 50 18 50",
+        "url": "https://www.leroymerlin.fr/magasins/mulsanne-mans.html"
+    },
+    {
+        "nom": "52 Boulevard de Stalingrad\n94408 Vitry-sur-Seine\n+33 1 49 87 09 09",
+        "url": "https://www.leroymerlin.fr/magasins/vitry-sur-seine.html"
+    },
+    {
+        "nom": "Avenue Jean Jaurès RN 30\n59174 La Sentinelle\n+33 3 27 21 56 00",
+        "url": "https://www.leroymerlin.fr/magasins/sentinelle-valenciennes-st-quentin-cambrai.html"
+    },
+    {
+        "nom": "",
+        "url": "https://www.leroymerlin.fr/magasins/dijon-quetigny.html"
+    },
+    {
+        "nom": "1, avenue du Bicentenaire\n94380 Bonneuil-sur-Marne\n+33 1 49 56 23 23",
+        "url": "https://www.leroymerlin.fr/magasins/bonneuil-sur-marne-creteil.html"
+    },
+    {
+        "nom": "route d'Orléans\nRoute Nationale 76\n18230 Saint-Doulchard\n+33 2 48 27 53 60",
+        "url": "https://www.leroymerlin.fr/magasins/saint-doulchard-bourges.html"
+    },
+    {
+        "nom": "Zone d'Activité Le Mourillon\n56530 Queven\n+33 2 97 80 10 50",
+        "url": "https://www.leroymerlin.fr/magasins/queven-lorient.html"
+    },
+    {
+        "nom": "Leroy Merlin St-Etienne Steel\nrue Ferrer\nCentre commercial Steel\n42000 Saint-Etienne\n+33 4 77 29 39 00",
+        "url": "https://www.leroymerlin.fr/magasins/saint-etienne-steel.html"
+    },
+    {
+        "nom": "",
+        "url": "https://www.leroymerlin.fr/magasins/port-reunion.html"
+    },
+    {
+        "nom": "Leroy Merlin\nBoulevard des Enseignes\nZone commerciale Portes Nord de Strasbourg\n67450 Mundolsheim\n+33 3 88 20 29 51",
+        "url": "https://www.leroymerlin.fr/magasins/mundolsheim.html"
+    },
+    {
+        "nom": "avenue Jean Monnet\nZAC de la méridienne\n34420 Villeneuve-lès-Béziers\n+33 4 30 41 04 40",
+        "url": "https://www.leroymerlin.fr/magasins/villeneuve-les-beziers-beziers.html"
+    },
+    {
+        "nom": "1 Rue Simone Veil\n69200 Venissieux\n+33 4 26 70 70 69",
+        "url": "https://www.leroymerlin.fr/magasins/lyon-grand-parilly.html"
+    },
+    {
+        "nom": "Leroy Merlin Dreux - Vernouillet\n16 Rue de Rome\nCentre Commercial Plein Sud\n28500 Vernouillet\n+33 2 37 64 83 20",
+        "url": "https://www.leroymerlin.fr/magasins/vernouillet-dreux.html"
+    },
+    {
+        "nom": "45, Boulevard Victor Bordier\n95370 Montigny-les-Cormeilles\n+33 1 39 31 36 00",
+        "url": "https://www.leroymerlin.fr/magasins/montigny-les-cormeilles.html"
+    },
+    {
+        "nom": "route de clisson\n44115 Basse Goulaine\n+33 2 28 00 28 00",
+        "url": "https://www.leroymerlin.fr/magasins/basse-goulaine.html"
+    }
+]

@@ -1,0 +1,1 @@
+file="../output/data_magasins.csv"

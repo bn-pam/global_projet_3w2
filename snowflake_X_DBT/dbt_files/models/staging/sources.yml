@@ -1,0 +1,9 @@
+## sources.yml pour définir les sources de données snowflake dans dbt, uniquement les sources et non les destinations (modèles)
+version: 2
+sources :
+  - name: raw_nyc_taxi
+    description: "Base de données brutes NYC taxi chargées depuis NYC Taxi & Limousine Commission"
+    database: NYC_TAXI_DB
+    schema: RAW
+    tables:
+    - name : YELLOW_TAXI_TRIPS

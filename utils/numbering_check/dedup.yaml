@@ -1,0 +1,533 @@
+checks for DEDUPLICATION:
+  - attributes:
+      enseigne: VLZ
+# CHECK IDCLIENT_ENS
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT(DISTINCT IDCLIENT_ENS) AS NOMBRE_DE_CLIENT_DISTINCT
+        FROM DEDUPLICATION 
+        GROUP BY MEMBER
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_CLIENT_DISTINCT :
+            name: Evolution du nombre d'IDCLIENT_ENS distinct dans la table DEDUPLICATION pour l'enseigne
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Hight 
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT( *) AS NOMBRE_DE_LIGNE
+        FROM DEDUPLICATION 
+        GROUP BY MEMBER
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_LIGNE :
+            name: Evolution du nombre de ligne dans la table DEDUPLICATION pour l'enseigne
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Hight 
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE IDCLIENT_ENS IS NULL GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_IDCLIENT_ENS FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_IDCLIENT_ENS :
+            name: Evolution du pourcentage de null dans la colonne IDCLIENT_ENS de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Hight    
+
+
+# CHECK FIRSTNAME
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT(DISTINCT FIRSTNAME) AS NOMBRE_DE_FIRSTNAME_DISTINCT
+        FROM DEDUPLICATION 
+        GROUP BY MEMBER
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_FIRSTNAME_DISTINCT :
+            name: Evolution du nombre de FIRSTNAME distinct dans la table DEDUPLICATION pour l'enseigne
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium 
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE FIRSTNAME IS NULL GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_FIRSTNAME FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_FIRSTNAME :
+            name: Evolution du pourcentage de null dans la colonne FIRSTNAME de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium    
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE LENGTH(FIRSTNAME) != 64 GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_INVALID_HASH_FIRSTNAME FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_INVALID_HASH_FIRSTNAME :
+            name: Evolution du pourcentage de valeur qui ne font pas 64 caratères dans la colonne FIRSTNAME de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium    
+
+# CHECK LASTNAME
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT(DISTINCT LASTNAME) AS NOMBRE_DE_LASTNAME_DISTINCT
+        FROM DEDUPLICATION 
+        GROUP BY MEMBER
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_LASTNAME_DISTINCT :
+            name: Evolution du nombre de LASTNAME distinct dans la table DEDUPLICATION pour l'enseigne
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium 
+
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE LASTNAME IS NULL GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_LASTNAME FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_LASTNAME :
+            name: Evolution du pourcentage de null dans la colonne LASTNAME de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium    
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE LENGTH(LASTNAME) != 64 GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_INVALID_HASH_LASTNAME FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_INVALID_HASH_LASTNAME :
+            name: Evolution du pourcentage de valeur qui ne font pas 64 caratères dans la colonne LASTNAME de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium    
+
+# CHECK FIRSTNAME_PHONEX
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT(DISTINCT FIRSTNAME_PHONEX) AS NOMBRE_DE_FIRSTNAME_PHONEX_DISTINCT
+        FROM DEDUPLICATION 
+        GROUP BY MEMBER
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_FIRSTNAME_PHONEX_DISTINCT :
+            name: Evolution du nombre de FIRSTNAME_PHONEX distinct dans la table DEDUPLICATION pour l'enseigne
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium 
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE FIRSTNAME_PHONEX IS NULL GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_FIRSTNAME_PHONEX FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_FIRSTNAME_PHONEX :
+            name: Evolution du pourcentage de null dans la colonne FIRSTNAME_PHONEX de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium    
+
+# CHECK LASTNAME_PHONEX
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT(DISTINCT LASTNAME_PHONEX) AS NOMBRE_DE_LASTNAME_PHONEX_DISTINCT
+        FROM DEDUPLICATION 
+        GROUP BY MEMBER
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_LASTNAME_PHONEX_DISTINCT :
+            name: Evolution du nombre de LASTNAME_PHONEX distinct dans la table DEDUPLICATION pour l'enseigne
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium 
+ 
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE LASTNAME_PHONEX IS NULL GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_LASTNAME_PHONEX FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_LASTNAME_PHONEX :
+            name: Evolution du pourcentage de null dans la colonne LASTNAME_PHONEX de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium    
+
+
+# CHECK ZIP_CODE
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT(DISTINCT ZIP_CODE) AS NOMBRE_DE_ZIP_CODE_DISTINCT
+        FROM DEDUPLICATION 
+        GROUP BY MEMBER
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_ZIP_CODE_DISTINCT :
+            name: Evolution du nombre de ZIP_CODE distinct dans la table DEDUPLICATION pour l'enseigne
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium 
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE ZIP_CODE IS NULL GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_ZIP_CODE FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_ZIP_CODE :
+            name: Evolution du pourcentage de null dans la colonne ZIP_CODE de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium    
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE LENGTH(ZIP_CODE) != 64 GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_INVALID_HASH_ZIP_CODE FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_INVALID_HASH_ZIP_CODE :
+            name: Evolution du pourcentage de valeur qui ne font pas 64 caratères dans la colonne ZIP_CODE de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium    
+
+# CHECK ADDRESS
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT(DISTINCT ADDRESS) AS NOMBRE_DE_ADDRESS_DISTINCT
+        FROM DEDUPLICATION 
+        GROUP BY MEMBER
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_ADDRESS_DISTINCT :
+            name: Evolution du nombre de ADDRESS distinct dans la table DEDUPLICATION pour l'enseigne
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium 
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE ADDRESS IS NULL GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_ADDRESS FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_ADDRESS :
+            name: Evolution du pourcentage de null dans la colonne ADDRESS de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium    
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE LENGTH(ADDRESS) != 128 GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_INVALID_HASH_ADDRESS FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_INVALID_HASH_ADDRESS :
+            name: Evolution du pourcentage de valeur qui ne font pas 128 caratères dans la colonne ADDRESS de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium    
+
+# CHECK EMAIL
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT(DISTINCT EMAIL) AS NOMBRE_DE_EMAIL_DISTINCT
+        FROM DEDUPLICATION 
+        GROUP BY MEMBER
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_EMAIL_DISTINCT :
+            name: Evolution du nombre de EMAIL distinct dans la table DEDUPLICATION pour l'enseigne
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium 
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE EMAIL IS NULL GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_EMAIL FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_EMAIL :
+            name: Evolution du pourcentage de null dans la colonne EMAIL de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium    
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE LENGTH(EMAIL) != 64 GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_INVALID_HASH_EMAIL FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_INVALID_HASH_EMAIL :
+            name: Evolution du pourcentage de valeur qui ne font pas 64 caratères dans la colonne EMAIL de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium    
+
+# CHECK BIRTHDATE
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT(DISTINCT BIRTHDATE) AS NOMBRE_DE_BIRTHDATE_DISTINCT
+        FROM DEDUPLICATION 
+        GROUP BY MEMBER
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_BIRTHDATE_DISTINCT :
+            name: Evolution du nombre de BIRTHDATE distinct dans la table DEDUPLICATION pour l'enseigne
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium 
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE BIRTHDATE IS NULL GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_BIRTHDATE FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_BIRTHDATE :
+            name: Evolution du pourcentage de null dans la colonne BIRTHDATE de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium  
+  
+  
+# CHECK TELEPHONE
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT(DISTINCT TELEPHONE) AS NOMBRE_DE_TELEPHONE_DISTINCT
+        FROM DEDUPLICATION 
+        GROUP BY MEMBER
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_TELEPHONE_DISTINCT :
+            name: Evolution du nombre de TELEPHONE distinct dans la table DEDUPLICATION pour l'enseigne
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium 
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE TELEPHONE IS NULL GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_TELEPHONE FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_TELEPHONE :
+            name: Evolution du pourcentage de null dans la colonne TELEPHONE de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium    
+  - group by:
+      query: |
+        WITH
+        RATE
+        AS
+        (SELECT COUNT(*) AS NBR_NULL, MEMBER FROM DEDUPLICATION WHERE LENGTH(TELEPHONE) != 64 GROUP BY MEMBER),
+        TOUT
+        AS
+        (SELECT COUNT(*) AS NBR_LIGNE, MEMBER FROM DEDUPLICATION GROUP BY MEMBER),
+        JOINTURE
+        AS
+        (SELECT NBR_LIGNE , CASE WHEN NBR_NULL IS NULL THEN 0 ELSE NBR_NULL END AS NBR_NULL, TOUT.MEMBER FROM RATE FULL JOIN TOUT ON RATE.MEMBER = TOUT.MEMBER)
+        SELECT MEMBER ,NBR_NULL/NBR_LIGNE AS RATE_NULL_INVALID_HASH_TELEPHONE FROM JOINTURE  
+      fields:
+        - MEMBER
+      checks:
+        - anomaly detection for RATE_NULL_INVALID_HASH_TELEPHONE :
+            name: Evolution du pourcentage de valeur qui ne font pas 64 caratères dans la colonne TELEPHONE de la table DEDUPLICATION
+            training_dataset_parameters:
+                frequency: W
+            attributes:
+                priority: Medium

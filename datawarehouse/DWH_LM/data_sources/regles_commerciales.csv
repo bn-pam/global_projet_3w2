@@ -1,0 +1,8 @@
+type_condition,evenement,multiplicateur
+froid,Gel,8.0
+froid,Canicule,0.2
+chaud,Canicule,7.0
+chaud,Gel,0.1
+soleil,Week-end ensoleillé,4.0
+pluie,Pluie,3.0
+tempéré,Neutre,1.0

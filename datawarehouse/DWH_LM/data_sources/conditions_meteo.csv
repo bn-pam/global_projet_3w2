@@ -1,0 +1,10 @@
+id,type_condition,champ_meteo,seuil_min,seuil_max,unite
+1,humidité,humidity,70,100,%
+2,pluie,pop,10,100,mm
+3,vent,wind,50,300,km/h
+4,chaud,temperature,25,50,°C
+5,tempéré,temperature,6,24,°C
+6,froid,temperature,-10,5,°C
+7,pic de chaleur,temperature,30,50,°C
+8,pic de froid,temperature,-20,-10,°C
+9,neige,snow,1,20,cm

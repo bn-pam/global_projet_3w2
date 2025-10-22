@@ -30,4 +30,35 @@ az account list --output table
 # Définir l'abonnement à utiliser
 az account set --subscription "Le Nom ou l'ID de votre Abonnement"
 # Importer les ressources existantes dans l'état Terraform : le groupe de ressources
-terraform import azurerm_resource_group.rg /subscriptions/029b3537-0f24-400b-b624-6058a145efe1/resourceGroups/RG_PBONNEAU
+terraform import azurerm_resource_group.rg /subscriptions/00000000-0000-0000-0000-000000000000(id abonnement)/resourceGroups/NOM_DU_GROUPE_DE_RESSOURCES
+
+
+# Initialiser Terraform
+terraform init
+# Vérifier le plan de déploiement
+terraform plan
+# Appliquer le plan de déploiement
+terraform apply
+# Pour détruire les ressources créées
+terraform destroy
+
+## configurer synapse
+1. se connecter à synapse avec azure synapse studio 
+2. créer un token d'accès au datalake gen2 pour synapse 
+(plateforme azure -> storage account (adls) -> conteneur -> Jetons d'accès partagé -> créer un jeton "Clé de délégation d'utilisateur" avec les permissions de lecture et d'écriture)
+3. héberger le token dans un secret vault 
+4. donner les permissions d'accès au secret vault à synapse (via le nom de service principal de synapse)
+   (Coffre Keyvault -> Configuration de l’accès -> stratégie d'accès -> ajouter une stratégie d’accès -> sélectionner le principal de service de synapse -> donner les permissions de lecture des secrets)
+5. configurer synapse pour accéder au datalake gen2 avec le token (via le secret vault)
+   (synapse studio -> Manage -> Linked Services -> New -> Azure Data Lake Storage Gen2 -> configurer l'accès via le secret vault en tant que service lié)
+6. renseigner les credentials (nom du secret) dans les notebook 
+7. télécharger les notebook dans le dossier notebooks 
+8. exécuter les cellules des notebooks pour créer les tables et charger les données
+
+ne pas oublier de publier le synapse après les modifications (bouton "Publish All" en haut à droite dans synapse studio), 
+sinon les modifications ne seront pas prises en compte (ex: pour la connexion au keyvault).
+
+
+
+
+

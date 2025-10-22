@@ -45,6 +45,22 @@ GRANT CREATE TABLE, CREATE VIEW ON SCHEMA NYC_TAXI_DB.STAGE TO ROLE TRANSFORM;
 -- Droit de gérer les données des futures tables créées par dbt
 GRANT SELECT, INSERT, UPDATE, DELETE ON FUTURE TABLES IN SCHEMA NYC_TAXI_DB.STAGE TO ROLE TRANSFORM;
 
+
+-- ===================================================================
+-- 5. Permissions sur le Schéma Cible (Écriture sur FINAL)
+-- ===================================================================
+
+-- Droit de créer le(s) schéma(s) cible déjà défini plus haut
+
+-- Droit d'accéder au schéma cible où dbt écrira
+GRANT USAGE ON SCHEMA NYC_TAXI_DB.FINAL TO ROLE TRANSFORM;
+
+-- Droit de créer des tables et des vues dans ce schéma
+GRANT CREATE TABLE, CREATE VIEW ON SCHEMA NYC_TAXI_DB.FINAL TO ROLE TRANSFORM;
+
+-- Droit de gérer les données des futures tables créées par dbt
+GRANT SELECT, INSERT, UPDATE, DELETE ON FUTURE TABLES IN SCHEMA NYC_TAXI_DB.FINAL TO ROLE TRANSFORM;
+
 -- ===================================================================
 -- 5. Assignation du Rôle à l'Utilisateur dbt
 -- ===================================================================

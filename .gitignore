@@ -11,6 +11,7 @@ backend.conf
 *.tfstate
 *.tfstate.*
 .terraform/
+ventes_simulees.csv
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

@@ -1,22 +1,22 @@
 ```mermaid
 
 graph TD
-    subgraph "A. Ton Projet dbt (Tes Fichiers)"
+    subgraph "A. Mon Projet dbt (Mes Fichiers)"
         A1(<b>sources.yml</b>)
         A2(<b>dbt_project.yml</b>)
         A3(<b>macros/</b>get_custom_schema.sql)
-        A4["<b>models/staging/</b>stg_trips.sql"]
-        A5["<b>models/marts/</b>fct_trips.sql"]
+        A4["<b>models/staging/</b>clean_trips.sql"]
+        A5["<b>models/final/</b>dim_trips.sql"]
     end
 
     subgraph "B. Le Moteur dbt"
         B1{"<b>dbt build</b>"}
     end
 
-    subgraph "C. Ton Data Warehouse (Snowflake)"
+    subgraph "C. Mon Data Warehouse (Snowflake)"
         C1["Schéma: <b>RAW</b><br/>(Données brutes externes)"]
         C2["Schéma: <b>STAGING</b><br/>(Créé et géré par dbt)"]
-        C3["Schéma: <b>MARTS</b><br/>(Créé et géré par dbt)"]
+        C3["Schéma: <b>FINAL</b><br/>(Créé et géré par dbt)"]
     end
 
     %% -- FLUX DE CONFIGURATION --

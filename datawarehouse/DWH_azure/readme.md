@@ -10,10 +10,10 @@
 > Prérequis :
 - Avoir un compte Microsoft Azure
 - Avoir un compte Azure Databricks
-- Avoir un workspace Microsoft Fabric
-- Avoir un data lake Azure (Azure Data Lake Storage Gen2)
-- Avoir un cluster Azure Databricks
-- Avoir un Azure Data Factory
+- Avoir un data lake Azure (Azure Data Lake Storage Gen2)  (ici pbostoragemedaillon)
+- Avoir un conteneur dans le data lake pour stocker les données brutes (raw) (ici conteneur container-medaillon)
+- Avoir un cluster Azure Databricks (ici DBS-PBO-Medaillon)
+- Avoir un Azure Data Factory (ici df-pbo-medaillon)
 - Avoir un notebook Azure Databricks pour la transformation des données
 - Avoir une table bronze, silver et gold dans Azure Databricks
 - Avoir un pipeline Azure Data Factory pour copier les données et déclencher le notebook

@@ -1,3 +1,8 @@
+variable "subscription_id" {
+  default = "SUBSCRIPTION_ID_DEFAULT"
+  type        = string
+}
+
 variable "resource_group" {
   default = "RG_DEFAULT"
   type        = string

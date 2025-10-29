@@ -23,42 +23,48 @@ prérequis :
 - un utilisateur avec les droits pour créer les ressources dans le groupe de ressources
 
 choses à faire après la création des ressources :
-- configurer databricks pour accéder au datalake source
-- configurer synapse pour accéder au datalake gen2 (via un token stocké dans le keyvault)
-- déployer les notebooks databricks pour créer les tables et charger les données
-- configurer datafactory pour accéder à databricks
-(via un token à générer dans databricks et à stocker dans le keyvault)
+> générer les tokens d'accès nécessaires :
+- héberger le token d'accès au datalake source dans le keyvault
+- configurer databricks pour accéder au datalake gen2 source "A" (via un token "source-dl-sas" stocké dans le keyvault, avec des permissions en lecture seule : Lire et Lister)
+- configurer databricks pour accéder au datalake gen2 créé "B" (via un token "target-dl-sas" stocké dans le keyvault, avec des permissions en écriture : Lire, Écrire, Lister, Créer, Supprimer)
+- configurer datafactory pour accéder à databricks (via un token "token-df" à générer dans databricks et à stocker dans le keyvault)
+
+> configurer les accès au keyvault :
 - configurer dans azure keyvault les accès :
    - donner les droits d'accès au secret vault à datafactory (via le nom de service principal de datafactory) pour pouvoir lire le token d'accès à databricks
-   - donner les droits d'accès au secret vault à databricks (via le nom de service principal de databricks) pour pouvoir lire le token d'accès au DL
+   - donner les droits d'accès au secret vault à databricks (via le nom de service principal de databricks) pour pouvoir lire les token d'accès aux 2 DL
+
+> configurer les accès entre les services :
+- configurer synapse pour accéder au datalake gen2 source (via un token stocké dans le keyvault)
+- déployer les notebooks databricks pour créer les tables et charger les données
 
 
-voici à quoi ressemble l'arhitecture cible :
+voici à quoi ressemble l'architecture cible :
 
 ```mermaid
 graph TD
     subgraph "Sources & Secrets"
-        SourceDL[("Data Lake Source\n(Fichiers RAW)")]
-        KV("Key Vault\n(Jeton Databricks)")
+        SourceDL[("Data Lake Source (Fichiers RAW)")]
+        KV("Key Vault (Jeton Databricks)")
     end
 
     subgraph "Traitement & Orchestration"
         ADF("Azure Data Factory")
-        DBR("Azure Databricks\n(Notebooks)")
+        DBR("Azure Databricks (Notebooks)")
     end
 
     subgraph "Stockage & Analyse (Créé)"
-        CreatedDL("Data Lake Créé\n(Fichiers SILVER)")
-        SYN_POOL("Synapse SQL Pool\n(Tables GOLD)")
+        CreatedDL("Data Lake Créé (Fichiers SILVER)")
+        SYN_POOL("Synapse SQL Pool (Tables GOLD)")
     end
 
     %% Flux de données et d'authentification
     KV -- "ADF récupère Jeton Databricks" --> ADF;
-    KV -- "DBR récupère Jeton SAS Data Lake" --> DBR;
+    KV -- "DBS récupère Jeton SAS Data Lakes (source + destination)" --> DBR;
 
     ADF -- "Lance Notebook" --> DBR;
 
-    SourceDL -- "DBR lit données brutes (via Jeton SAS dans keyvault)" --> DBR;
+    SourceDL -- "DBS lit données brutes (via Jeton SAS dans keyvault)" --> DBR;
     DBR -- "Écrit données nettoyées" --> CreatedDL;
     DBR -- "Charge données finales" --> SYN_POOL;
 

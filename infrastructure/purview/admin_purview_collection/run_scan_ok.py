@@ -2,6 +2,7 @@ import requests
 import os
 import uuid
 from azure.identity import ClientSecretCredential
+from dotenv import load_dotenv
 
 """
 ce fichier permet de créer et déclencher un scan purview de manière automatisée, grâce à un service principal créé en amont
@@ -67,6 +68,62 @@ def create_scan_definition(headers: dict, account_name: str, datasource_name: st
         print(f"❌ Échec de la création. Erreur HTTP : {e.response.status_code}, Réponse : {e.response.text}")
         return False
 
+def create_scan_personal_data(headers: dict, account_name: str, datasource_name: str, collection_name: str, scan_name: str,
+                           credential_name: str) -> bool:
+    """
+    Crée ou met à jour la définition d'un scan dans Purview.
+    :return: True si succès, False si échec.
+    """
+    print(f"Création/Mise à jour de la définition du scan '{scan_name}'...")
+    api_version = '2023-09-01'
+    url = f"https://{account_name}.purview.azure.com/scan/datasources/{datasource_name}/scans/{scan_name}"
+    ruleset_name = "sensitive-data"
+
+    body = {
+        "kind": "AdlsGen2Credential",
+        "scanRulesetType": "Custom",
+        "properties": {
+            "scanRulesetName": ruleset_name,
+            "scanRulesetType": "Custom",
+            "collection": {"type": "CollectionReference", "referenceName": collection_name},
+            "credential": {"credentialType": "AccountKey", "referenceName": credential_name},
+            "description": "to scan if sensitive data appear (personal data)",
+            "kind": "Custom",
+            "fileExtensions": [
+                "JSON", "PSV", "SSV", "TSV", "TXT", "XML", "PARQUET", "AVRO", "ORC",
+                "DOC", "DOCM", "DOCX", "DOT", "ODP", "ODS", "ODT", "PDF", "POT",
+                "PPS", "PPSX", "PPT", "PPTM", "PPTX", "XLC", "XLS", "XLSB",
+                "XLSM", "XLSX", "XLT", "GZIP", "CSV"
+            ],
+            "classificationRules": [
+                "MICROSOFT.PERSONAL.PERSON_NAME",
+                "MICROSOFT.PERSONAL.ADDRESS",
+                "MICROSOFT.PERSONAL.DATE_OF_BIRTH",
+                "MICROSOFT.PERSONAL.EMAIL_ADDRESS",
+                "MICROSOFT.PERSONAL.ETHNIC_GROUP",
+                "MICROSOFT.PERSONAL.EU_GPS_COORDINATES",
+                "MICROSOFT.PERSONAL.EU_MOBILE_PHONE_NUMBER",
+                "MICROSOFT.PERSONAL.EU_PHONE_NUMBER",
+                "MICROSOFT.PERSONAL.LATITUDE_LONGITUDE",
+                "MICROSOFT.PERSONAL.JAPAN.MY_NUMBER_CORPORATE",
+                "MICROSOFT.PERSONAL.JAPAN.MY_NUMBER_PERSONAL",
+                "MICROSOFT.PERSONAL.AGE",
+                "MICROSOFT.PERSONAL.GENDER",
+                "MICROSOFT.PERSONAL.IP_ADDRESS",
+                "MICROSOFT.PERSONAL.US_PHONE_NUMBER"
+            ]
+        }
+    }
+
+
+    try:
+        response = requests.put(url=url, headers=headers, json=body, params={'api-version': api_version})
+        response.raise_for_status()
+        print("✅ Définition du scan créée avec succès.")
+        return True
+    except requests.exceptions.HTTPError as e:
+        print(f"❌ Échec de la création. Erreur HTTP : {e.response.status_code}, Réponse : {e.response.text}")
+        return False
 
 def trigger_scan_run(headers: dict, account_name: str, datasource_name: str, scan_name: str) -> str:
     """
@@ -99,6 +156,7 @@ def main():
     collection_name = "raw"
     scan_name = "Scan-S5P"
     credential_name = "connect-to-dl"
+    load_dotenv()
 
     print(f"--- Début d'orchestration du scan pour la source '{datasource_name}' ---")
 
@@ -129,6 +187,46 @@ def main():
 
     print("--- Fin du processus de scan ---")
 
+def main2():
+    """
+    Fonction principale qui orchestre le processus de création et de lancement du scan.
+    """
+    # paramètres du scan
+    account_name = "pbo-purview2"
+    datasource_name = "AzureDataLakeStorage-efj"
+    collection_name = "raw"
+    scan_name = "Scan-Z1P"
+    credential_name = "connect-to-dl"
+    load_dotenv()
+
+    print(f"--- Début d'orchestration du scan pour la source '{datasource_name}' ---")
+
+    # 1. Obtenir les en-têtes d'authentification
+    auth_headers = get_auth_headers()
+    if not auth_headers:
+        return  # Stoppe le script si l'authentification échoue
+
+    # 2. Créer la définition du scan
+    success = create_scan_personal_data(
+        headers=auth_headers,
+        account_name=account_name,
+        datasource_name=datasource_name,
+        collection_name=collection_name,
+        scan_name=scan_name,
+        credential_name=credential_name
+    )
+    if not success:
+        return  # Arrête le script si la création échoue
+
+    # 3. Lancer le scan
+    trigger_scan_run(
+        headers=auth_headers,
+        account_name=account_name,
+        datasource_name=datasource_name,
+        scan_name=scan_name
+    )
+
+    print("--- Fin du processus de scan ---")
 
 if __name__ == "__main__":
-    main()
+    main2()

@@ -1,8 +1,23 @@
+# ce module terraform prévoit l'importation du compte purview s'il existe déjà sous ce nom, dans ce groupe de ressource.
+
+# S'il n'existe pas, terraform va le créer lors du apply
+
+# Initialiser et appliquer la configuration Terraform comme suit :
+
+```terraform
+terraform init
+terraform plan
+terraform apply
+```
+
 # Récupèrer le nom du compte depuis la sortie Terraform
 export PURVIEW_NAME=$(terraform output -raw purview_account_name)
 
 # Exécuter le script Python pour créer une collection nommée "raw"
 python3 create_purview_collection.py --account-name $PURVIEW_NAME --collection-name "raw"
+
+
+-------------------------------------
 
 # prérequis avant de register une data source 
 
@@ -31,6 +46,7 @@ python3 create_purview_collection.py --account-name $PURVIEW_NAME --collection-n
 - cliquer sur le scan en cours pour voir les détails et le statut
 - une fois le scan terminé, les données seront disponibles dans la collection spécifiée
 
+--------------------
 
 ### Méthodo connecter une data source : Datalake Gen2 avec clé d'accès via Key Vault
 

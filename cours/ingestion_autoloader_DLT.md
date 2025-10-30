@@ -78,3 +78,40 @@ Dans votre script DLT, l'invocation de cette fonctionnalité se fait par :
 ```
 
 C'est cet outil qui vous permet d'utiliser simplement le chemin racine (`landingzone/`) sans avoir à coder une boucle explicite pour trouver les fichiers dans chaque sous-dossier annuel.
+
+-----
+### pour l'ingestion bronze
+### plusieurs modèles de nommage de fichiers correspondant à plusieurs tables de destination
+
+## 🛠️ Le Fonctionnement de DLT pour les Tables Multiples
+
+DLT est un framework déclaratif qui exécute des requêtes Spark pour créer et gérer des tables Delta Lake. La clé de la création de tables multiples basées sur différents types de données réside dans l'utilisation du **décorateur `@dlt.table`** combiné à la **séparation des requêtes de lecture**.
+
+### 1. Le Décorateur Déclaratif (`@dlt.table`)
+
+Chaque fois que vous utilisez le décorateur `@dlt.table` sur une fonction Python, vous **déclarez** à DLT que le `DataFrame` retourné par cette fonction doit être une table Delta gérée.
+
+* Chaque fonction décorée (`bronze_udi_classification_pipeline`, `bronze_plv_summary_pipeline`, etc.) devient un **jeu de données (dataset)** distinct et indépendant dans le pipeline.
+* **DLT utilise le nom (`name="..."`)** fourni dans le décorateur comme nom final de la table dans votre schéma cible (ex: `bronze.bronze_udi_classification_tbl`).
+
+### 2. Séparation par Filtrage de la Source (`read_data_stream`)
+
+Pour créer des tables pour différents types de données, nous n'avons pas besoin d'un pipeline DLT séparé, mais d'une **requête de lecture isolée** pour chaque table au sein du même pipeline. C'est le rôle de votre fonction utilitaire `_read_data_stream`.
+
+Dans votre cas, la séparation se fait en filtrant les fichiers sources de votre `landingzone` :
+
+| Table DLT de destination        | Fonction de Lecture | Chemin de la Requête (Filtre) | Résultat |
+|:--------------------------------| :--- | :--- | :--- |
+| `bronze_udi_classification_tbl` | `_read_data_stream` | `.../**/dis_com_udi_*.csv` | Lit uniquement les fichiers de classification. |
+| `bronze_plv_summary_tbl`        | `_read_data_stream` | `.../**/dis_plv_*.csv` | Lit uniquement les fichiers de synthèse PLV. |
+| `bronze_detailed_results_tbl`   | `_read_data_stream` | `.../**/dis_result_*.csv` | Lit uniquement les fichiers d'analyses détaillées. |
+
+Chacune de ces requêtes **Auto Loader** (`cloudFiles`) agit comme un flux d'entrée indépendant. Le pipeline DLT exécute ces trois flux en parallèle, chacun écrivant vers sa propre table Delta Lake sur ADLS.
+
+### 3. Orchestration Automatique du DAG
+
+L'avantage majeur est que vous définissez uniquement la **dépendance**.
+
+* Si votre code **Silver** (`02_Silver_Transformation.py`) lit `bronze.bronze_udi_classification_tbl` (via `dlt.read("bronze.bronze_udi_classification_tbl")`), **DLT garantit que la table Bronze est complétée avant de lancer la transformation Silver associée.**
+
+Le résultat est un **Graphe Acyclique Dirigé (DAG)** qui s'exécute de manière optimisée :

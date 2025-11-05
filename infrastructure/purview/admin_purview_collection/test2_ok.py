@@ -83,63 +83,8 @@ def create_classification_definition(headers: dict, account_name: str, classific
         return False
 
 
-def create_classification_rule_dic_todebug(headers: dict, account_name: str, name: str, items_list: list) -> bool:
-    """
-    FONCTION TRANSFORMÉE (PLAN B) : Crée une règle de type DICTIONNAIRE (Keyword).
-    C'est beaucoup plus fiable que le RegEx.
-    """
-
-    # --- BRIQUE 0 ---
-    # (Cette partie reste identique)
-    success_brique_0 = create_classification_definition(headers, account_name, name)
-    if not success_brique_0:
-        print("❌ Échec de l'étape 0, la règle (Brique 1) ne sera pas créée.")
-        return False
-
-    print("... Attente de 5 secondes pour la propagation de l'étiquette ...")
-    time.sleep(5)
-
-    # --- BRIQUE 1 (MODIFIÉE) ---
-    print(
-        f"[Étape 1] Création/Mise à jour de la RÈGLE (Dictionnaire) '{name}' pour appliquer l'étiquette '{name}'...")
-    api_version = '2023-09-01'
-    url = f"https://{account_name}.purview.azure.com/scan/classificationrules/{name}"
-
-    # --- CHANGEMENT MAJEUR ---
-    # Au lieu d'un RegEx, nous créons un Dictionnaire.
-    # Nous donnons à Purview la liste brute des termes.
-
-    body = {
-        "kind": "Custom",
-        "properties": {
-            "classificationName": name,
-            "description": f"Règle et classification custom (Dictionnaire) {name}",
-
-            # C'est la nouvelle structure :
-            "dataPatterns": [
-                {
-                    "kind": "Dictionary",
-                    "values": items_list,  # On passe la liste directement
-                    "matchType": "WordPart"  # "WordPart" = trouve le mot n'importe où (substring)
-                }
-            ],
-
-            "minimumPercentageMatch": 1  # On garde le seuil bas
-        }
-    }
-
-    try:
-        response = requests.put(url=url, headers=headers, json=body, params={'api-version': api_version})
-        response.raise_for_status()
-        print(f"✅ [Étape 1] Règle (Dictionnaire) '{name}' mise à jour avec succès.")
-        return True
-    except requests.exceptions.HTTPError as e:
-        print(f"❌ [Étape 1] Échec création règle. Erreur HTTP : {e.response.status_code}, Réponse : {e.response.text}")
-        return False
-
-
 # MODIFIÉE : Elle ne prend plus qu'un seul nom
-def create_classification_rule(headers: dict, account_name: str, name: str, items_list: list) -> bool:
+def create_classification_rule(headers: dict, account_name: str, rule_name: str, items_list: list, classification_name:str) -> bool:
     """
     FONCTION TRANSFORMÉE : Crée l'étiquette (Brique 0) PUIS la règle (Brique 1)
     en utilisant le MÊME NOM pour les deux.
@@ -147,24 +92,24 @@ def create_classification_rule(headers: dict, account_name: str, name: str, item
 
     # --- BRIQUE 0 ---
     # On crée l'étiquette (la Classification) avec le nom fourni
-    success_brique_0 = create_classification_definition(headers, account_name, name)
+    #success_brique_0 = create_classification_definition(headers, account_name, name)
 
-    if not success_brique_0:
-        print("❌ Échec de l'étape 0, la règle (Brique 1) ne sera pas créée.")
-        return False
+    #if not success_brique_0:
+    #    print("❌ Échec de l'étape 0, la règle (Brique 1) ne sera pas créée.")
+    #    return False
 
     # On garde la pause, c'est une bonne pratique
-    print("... Attente de 5 secondes pour la propagation de l'étiquette ...")
-    time.sleep(5)
+    #print("... Attente de 5 secondes pour la propagation de l'étiquette ...")
+    #time.sleep(5)
 
     # --- BRIQUE 1 ---
     # L'étiquette existe, on crée la règle (l'Inspecteur)
     print(
-        f"[Étape 1] Création/Mise à jour de la RÈGLE '{name}' pour appliquer l'étiquette '{name}'...")
+       f"[Étape 1] Création/Mise à jour de la RÈGLE '{rule_name}' pour appliquer l'étiquette '{classification_name}'...")
     api_version = '2023-09-01'
 
     # On utilise le nom dans L'URL
-    url = f"https://{account_name}.purview.azure.com/scan/classificationrules/{name}"
+    url = f"https://{account_name}.purview.azure.com/scan/classificationrules/{rule_name}"
 
     # On "échappe" (escape) chaque terme pour que les caractères spéciaux (comme . + * () etc.) soient traités comme du texte normal.
     # sinon, les regex peuvent mal fonctionner car les caractères spéciaux ont des significations particulières en regex.
@@ -184,9 +129,8 @@ def create_classification_rule(headers: dict, account_name: str, name: str, item
     body = {
         "kind": "Custom",
         "properties": {
-            # On utilise le MÊME nom dans le body
-            "classificationName": name,  # <-- LE LIEN
-            "description": f"Règle et classification custom {name}",
+            "classificationName": classification_name,  # <-- LE LIEN
+            "description": f"Règle et classification custom {rule_name}",
             "dataPatterns": [{"kind": "Regex", "pattern": regex_pattern}],
             "minimumPercentageMatch": 1
         }
@@ -195,7 +139,7 @@ def create_classification_rule(headers: dict, account_name: str, name: str, item
     try:
         response = requests.put(url=url, headers=headers, json=body, params={'api-version': api_version})
         response.raise_for_status()
-        print(f"✅ [Étape 1] Règle '{name}' créée avec succès.")
+        print(f"✅ [Étape 1] Règle '{rule_name}' créée avec succès.")
         return True
     except requests.exceptions.HTTPError as e:
         print(f"❌ [Étape 1] Échec création règle. Erreur HTTP : {e.response.status_code}, Réponse : {e.response.text}")
@@ -214,15 +158,19 @@ def create_scan_rule_set(headers: dict, account_name: str, ruleset_name: str, cl
         "kind": "AdlsGen2",  # Pourrait aussi être un paramètre !
         "properties": {
             "description": f"Jeu de règles custom '{ruleset_name}' (généré par script)",
-            "fileExtensions": [
-                "JSON", "PSV", "SSV", "TSV", "TXT", "XML", "PARQUET", "AVRO", "ORC",
-                "DOC", "DOCM", "DOCX", "DOT", "ODP", "ODS", "ODT", "PDF", "POT",
-                "PPS", "PPSX", "PPT", "PPTM", "PPTX", "XLC", "XLS", "XLSB",
-                "XLSM", "XLSX", "XLT", "GZIP", "CSV"
-            ],
-            "includedCustomClassificationRuleNames": classification_rules_list
+
+            "scanningRule": {
+                "fileExtensions":[
+                    "JSON", "PSV", "SSV", "TSV", "TXT", "XML", "PARQUET", "AVRO", "ORC",
+                    "DOC", "DOCM", "DOCX", "DOT", "ODP", "ODS", "ODT", "PDF", "POT",
+                    "PPS", "PPSX", "PPT", "PPTM", "PPTX", "XLC", "XLS", "XLSB",
+                    "XLSM", "XLSX", "XLT", "CSV"
+                ],
+                "customFileExtensions": []
+            },
+            "includedCustomClassificationRuleNames": classification_rules_list,
+            },
         }
-    }
 
     try:
         response = requests.put(url=url, headers=headers, json=body, params={'api-version': api_version})
@@ -290,32 +238,29 @@ def main():
     # On crée des "sous-commandes" (comme 'git push', 'git pull')
     subparsers = parser.add_subparsers(dest="command", required=True, help="Action à exécuter")
 
-    # Commande : create-rule
-    p_create_rule = subparsers.add_parser("create-rule",
-                                          help="Créer une étiquette ET une règle de classification (doivent avoir le même nom).")
-    p_create_rule.add_argument("-n", "--name", required=True,
-                               help="Nom UNIQUE pour la règle ET l'étiquette (ex: CategorieProduit)")
-    p_create_rule.add_argument("-f", "--file", required=True,
-                               help="Chemin vers le fichier .txt des termes (ex: categories.txt)")
+    # Commande : create-label (Brique 0)
+    p_create_label = subparsers.add_parser("create-label", help="Crée uniquement la DÉFINITION de Classification (l'étiquette).")
+    p_create_label.add_argument("-n", "--name", required=True, help="Nom de l'étiquette (Classification) à créer.")
+
+    # Commande : create-rule (CORRIGÉE : utilise les deux noms distincts)
+    p_create_rule = subparsers.add_parser("create-rule", help="Crée une règle de classification RegEx.")
+    p_create_rule.add_argument("-r", "--rule_name", required=True, help="Nom UNIQUE de la RÈGLE (ex: RegleCatpdt).")
+    p_create_rule.add_argument("-cn", "--classification_name", required=True, help="Nom de la CLASSIFICATION (Étiquette) à lier (ex: CategorieProduit).")
+    p_create_rule.add_argument("-f", "--file", required=True, help="Chemin vers le fichier .txt des termes.")
 
     # Commande : create-ruleset
     p_create_ruleset = subparsers.add_parser("create-ruleset", help="Créer un jeu de règles custom.")
-    p_create_ruleset.add_argument("-n", "--name", required=True,
-                                  help="Nom du jeu de règles (ex: JeuDeRegles_Categories)")
-    p_create_ruleset.add_argument("-r", "--rules", required=True, nargs='+',
-                                  help="Liste des règles à inclure (ex: CUSTOM.MaRegle MICROSOFT.PERSONAL.EMAIL_ADDRESS)")
+    p_create_ruleset.add_argument("-n", "--name", required=True, help="Nom du jeu de règles (ex: JeuDeRegles_Categories)")
+    p_create_ruleset.add_argument("-r", "--rules", required=True, nargs='+', help="Liste des règles à inclure (ex: CUSTOM.MaRegle MICROSOFT.PERSONAL.EMAIL_ADDRESS)")
 
     # Commande : create-scan
     p_create_scan = subparsers.add_parser("create-scan", help="Créer une définition de scan.")
     p_create_scan.add_argument("-n", "--name", required=True, help="Nom du scan (ex: Scan_Categories)")
-    p_create_scan.add_argument("-d", "--datasource", required=True,
-                               help="Nom de la source de données (ex: AzureDataLakeStorage-efj)")
+    p_create_scan.add_argument("-d", "--datasource", required=True, help="Nom de la source de données (ex: AzureDataLakeStorage-efj)")
     p_create_scan.add_argument("-c", "--collection", required=True, help="Nom de la collection (ex: raw)")
     p_create_scan.add_argument("-cred", "--credential", required=True, help="Nom du credential (ex: connect-to-dl)")
-    p_create_scan.add_argument("-rn", "--ruleset-name", required=True,
-                               help="Nom du jeu de règles à utiliser (ex: AdlsGen2 ou JeuDeRegles_Categories)")
-    p_create_scan.add_argument("-rt", "--ruleset-type", required=True, choices=['System', 'Custom'],
-                               help="Type du jeu de règles (System ou Custom)")
+    p_create_scan.add_argument("-rn", "--ruleset-name", required=True, help="Nom du jeu de règles à utiliser (ex: AdlsGen2 ou JeuDeRegles_Categories)")
+    p_create_scan.add_argument("-rt", "--ruleset-type", required=True, choices=['System', 'Custom'], help="Type du jeu de règles (System ou Custom)")
 
     # Commande : trigger-scan
     p_trigger_scan = subparsers.add_parser("trigger-scan", help="Lancer un scan existant.")
@@ -336,7 +281,20 @@ def main():
     if args.command == "create-rule":
         items_list = load_list_from_file(args.file)
         if items_list:
-            create_classification_rule(auth_headers, args.account, args.name, items_list)
+            create_classification_rule(
+                auth_headers,
+                args.account,
+                args.rule_name,
+                items_list,
+                args.classification_name
+            )
+
+    elif args.command == "create-label":
+        create_classification_definition(
+            auth_headers,
+            args.account,
+            args.name
+        )
 
     elif args.command == "create-ruleset":
         create_scan_rule_set(auth_headers, args.account, args.name, args.rules)
@@ -357,15 +315,27 @@ if __name__ == "__main__":
     main()
 
 # scenario d'utilisation :
-# lancer un scan préexistant :
+
+# > créer un scan system :
+# python3 test2_ok.py --account pbo-purview2 create-scan --name Scan_SystemSimple --datasource AzureDataLakeStorage-efj --collection raw --credential connect-to-dl --ruleset-name AdlsGen2 --ruleset-type System
+# > lancer ce scan system :
+# python3 test2_ok.py --account pbo-purview2 trigger-scan --name Scan_SystemSimple --datasource AzureDataLakeStorage-efj
+# > lancer un scan préexistant (par exemple créé via l'interface web) :
 # python3 test2.py --account pbo-purview2 trigger-scan --name Scan-S5P --datasource AzureDataLakeStorage-efj
-# 1 - créer une règle de classification custom à partir d'un fichier texte :
-# python3 test2.py --account pbo-purview2 create-rule --name CategorieProduit --file cat_produits.txt
+
+# > créer et lancer un scan custom (ici nommé catpdt) en 4 étapes :
+# > prérequis : créer un fichier texte 'cat_produits.txt' avec une liste de catégories de produits (une par ligne)
+
+
+
+#0 > séparer la création de l'étiquette (classification) de la création de la règle (inspecteur) :
+# python3 test2_ok.py --account pbo-purview2 create-label --name CatpdtTest
+# python3 test2_ok.py --account pbo-purview2 create-rule --rule_name RegleCatpdtTest --classification_name CatpdtTest --file cat_produits.txt
+# 1 - créer une étiquette + une règle de classification custom à partir d'un fichier texte :
+# python3 test2_ok.py --account pbo-purview2 create-rule --name catpdt --file cat_produits.txt
 # 2 - créer un nouveau jeu de règles (à partir de la règle custom classificationpdt créée précédemment) (rubrique Scan rule sets dans Purview) :
-# python3 test2.py --account pbo-purview2 create-ruleset --name Lot_rules_categories --rules CategorieProduit
+# python3 test2_ok.py --account pbo-purview2 create-ruleset --name Lot_rules_catpdttest --rules RegleCatpdtTest
 # 3 - créer une définition de scan utilisant le jeu de règles custom :
-# python3 test2.py --account pbo-purview2 create-scan --name Scan_Cat --datasource AzureDataLakeStorage-efj --collection raw --credential connect-to-dl --ruleset-name Lot_rules_categories --ruleset-type Custom
-# option - créer un scan system :
-# python3 test2.py --account pbo-purview2 create-scan --name Scan_SystemSimple --datasource AzureDataLakeStorage-efj --collection raw --credential connect-to-dl --ruleset-name AdlsGen2 --ruleset-type System
+# python3 test2_ok.py --account pbo-purview2 create-scan --name Scan_CatpdtTest --datasource AzureDataLakeStorage-efj --collection raw --credential connect-to-dl --ruleset-name Lot_rules_catpdttest --ruleset-type Custom
 # 4 - déclencher un scan custom (catpdt) :
-# python3 test2.py --account pbo-purview2 trigger-scan --name Scan_Cat --datasource AzureDataLakeStorage-efj
+# python3 test2_ok.py --account pbo-purview2 trigger-scan --name Scan_CatpdtTest --datasource AzureDataLakeStorage-efj

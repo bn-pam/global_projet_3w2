@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-service # nom utilisé par l'API pour se connecter à MySQL
+  namespace: pbo
+spec:
+  ports:
+    - port: 3306
+  selector:
+    app: mysql # label pour cibler le bon pod
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql-deployment
+  namespace: pbo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: sengsathit/brief-mysql:latest
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: MYSQL_ROOT_PASSWORD
+          volumeMounts:
+            - name: mysql-persistent-storage # on demande à ce que l'api soit stockée de façon persistante en utilisant le PVC qu'on a configuré auparavant
+              mountPath: /var/lib/mysql # Le dossier où MySQL stocke ses données
+      volumes:
+        - name: mysql-persistent-storage
+          persistentVolumeClaim:
+            claimName: mysql-pvc # Lie le volume au PVC créé précédemment

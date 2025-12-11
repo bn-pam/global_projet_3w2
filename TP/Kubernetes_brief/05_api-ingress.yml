@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress # Définit un Ingress pour exposer l'API
+metadata:
+  name: api-ingress
+  namespace: pbo
+  annotations:
+    appgw.ingress.kubernetes.io/probe: "true" # Active les probes de l'Application Gateway
+    appgw.ingress.kubernetes.io/probe-path: "/health" # Définit le path de probe
+    appgw.ingress.kubernetes.io/backend-path-prefix: "/" # Redirige vers la racine de l'API
+
+spec:
+  ingressClassName: azure-application-gateway # Utilise l'Application Gateway, pas le NGINX par défaut
+  rules:
+    - http:
+        paths:
+          - path: /pbo/* # Le path pour accéder à l'API
+            pathType: ImplementationSpecific # Permet d'utiliser "*"
+            backend: # Définit le backend
+              service: # Le service Kubernetes à utiliser
+                name: api-service # Le nom du service de l'API
+                port:
+                  number: 80

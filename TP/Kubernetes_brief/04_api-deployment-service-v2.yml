@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-service
+  namespace: pbo
+spec:
+  ports:
+    - port: 80
+      targetPort: 8000
+  selector:
+    app: api
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-deployment
+  namespace: pbo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+        - name: api
+          image: sengsathit/brief-api:latest # Image de l'API Python
+          ports:
+            - containerPort: 8000 # Port exposé par l'API
+          env:
+            - name: MYSQL_HOST
+              value: "mysql-service" # La bonne valeur
+            - name: MYSQL_USER
+              value: "root"
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: MYSQL_ROOT_PASSWORD
+            - name: MYSQL_DB
+              value: "clients" # La base de données à utiliser, précisée dans l'API Python
+
+          readinessProbe: # Kubernetes vérifie si l'app est prête
+            httpGet:
+              path: /health # L'endpoint défini dans l'API Python pour le health check
+              port: 8000
+            initialDelaySeconds: 15 # Dire d'attendre 15s avant de tester
+            periodSeconds: 10 # Tester toutes les 10s
+          livenessProbe: # Kubernetes vérifie si l'app est "en vie"
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 20

@@ -7,6 +7,7 @@ from scrapmag_todb.scraper.main import main_maglist as run_scraping_maglist
 from scrapmag_todb.scraper.main import main_magasins as run_scraping_magasins
 from get_insee_contours.main import main as run_insee
 from datalake_save import save_to_datalake # fonction de sauvegarde sur le Data Lake
+from script_big_data.get_parquet_meteo import main as run_meteo_parquet # fonction pour générer le fichier parquet météo
 
 # imports propres à dagster
 from dotenv import load_dotenv  # Importer la fonction pour charger les variables d'environnement depuis le fichier .env
@@ -249,6 +250,42 @@ def category_to_datalake(context, category_raw_file):
     save_to_datalake(local_path_category, distant_path_category)
 
 
+@asset(group_name="local_files")
+@alert_on_failure
+def meteo_parquet_file(context):
+    """
+    Génération du fichier Parquet pour la météo (Big Data).
+    """
+    # Note : Si ce script a besoin du résultat de 'meteo_raw_file' (le JSON),
+    # il faudrait ajouter meteo_raw_file en argument de cette fonction.
+    # Pour l'instant, je l'exécute comme un script indépendant.
+
+    dict_filepaths_parquet = run_meteo_parquet()
+
+    # IMPORTANT: Assure-toi que ton script 'get_parquet_meteo.py' retourne bien
+    # un dictionnaire avec des clés explicites, par exemple :
+    # {'local_file_path_parquet': '...', 'distant_file_path_parquet': '...'}
+    return dict_filepaths_parquet
+
+
+@asset(group_name="datalake_files",
+       auto_materialize_policy=AutoMaterializePolicy.eager()
+       )
+@alert_on_failure
+def meteo_parquet_to_datalake(context, meteo_parquet_file):
+    """
+    Transférer le fichier Parquet Météo vers le Data Lake.
+    """
+    # J'utilise des noms de clés génériques, adapte-les si ton script renvoie autre chose
+    local_path_parquet = meteo_parquet_file.get('local_file_path_parquet')
+    distant_path_parquet = meteo_parquet_file.get('distant_file_path_parquet')
+
+    if local_path_parquet and distant_path_parquet:
+        save_to_datalake(local_path_parquet, distant_path_parquet)
+    else:
+        context.log.error("Les chemins de fichiers Parquet n'ont pas été trouvés dans le retour du script.")
+        raise ValueError("Chemins de fichiers Parquet manquants.")
+
 # Définition d'un job Dagster pour exécuter les assets
 all_local_files_job = define_asset_job(
     name = "all_local_files_job",
@@ -297,7 +334,9 @@ defs = Definitions(
         meteo_raw_file,
         meteo_to_datalake,
         category_raw_file,
-        category_to_datalake
+        category_to_datalake,
+        meteo_parquet_file,
+        meteo_parquet_to_datalake
     ],
     jobs = [all_local_files_job],  # Ajouter les jobs définis
     schedules = [cron_local_files],  # Ajouter les schedules définis

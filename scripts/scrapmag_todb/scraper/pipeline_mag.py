@@ -65,5 +65,14 @@ def clean_json_data(json_filepath): # fonction de nettoyage des données JSON po
     print("Données nettoyées et enregistrées dans data_magasins.csv") # Affiche un message de confirmation
     return csv_data_mag
 
+# assigner un ID unique à chaque magasin présent dans les données nettoyées d'une liste de magasins au format JSON et générer un nouveau fichier JSON avec ces IDs
+def assign_unique_ids_to_maglist(cleaned): # fonction pour assigner des IDs uniques aux magasins
+    for idx, entry in enumerate(cleaned): # pour chaque entrée dans les données nettoyées
+        entry["id_magasin"] = idx + 1  # Assigner un ID unique (commençant à 1)
+    return cleaned
+
 if __name__ == "__main__":
    clean_json_data(json_maglist)
+   # écrire un csv avec les données nettoyées et les IDs uniques pour tester la fonction assign_unique_ids_to_maglist
+   # pd.DataFrame(assign_unique_ids_to_maglist(cleaned=pipeline(json.load(open("/Users/pamelabonneau/Documents/git/global_projet_3w/scripts/data/2025-08-14_mags.json", "r", encoding="utf-8"))))).to_csv(
+   #    "/scripts/data/data_magasins_new.csv", index=False, encoding="utf-8", sep='|', lineterminator="\n")

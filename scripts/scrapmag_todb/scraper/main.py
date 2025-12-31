@@ -1,12 +1,14 @@
-from .pipeline_mag import clean_json_data
+from .pipeline_mag import clean_json_data, assign_unique_ids_to_maglist, pipeline
 from .config import url_maglist, json_maglist
-from .config import repertoire, subrepertoire #imports spécifiques pour les chemins de fichiers et répertoires
+from .config import repertoire, subrepertoire, csv_data_mag #imports spécifiques pour les chemins de fichiers et répertoires
 from .mag_list import scrape_mag_list
 from .mag_url_scrap import scrape_url_page, configure_driver, load_user_agents
 #from datalake_save import save_to_datalake
 import os
 from dotenv import load_dotenv  # Importer la fonction pour charger les variables d'environnement depuis le fichier .env
 from .mag_list import dateheurefinscraping
+import json
+import pandas as pd
 
 
 def main_maglist(): # Fonction principale de l'application qui appelle les fonctions de scraping et de nettoyage pour créer un fichier csv avec les données des magasins
@@ -29,7 +31,43 @@ def main_magasins():
     load_dotenv() # forcer le chargement des variables d'environnement depuis le fichier .env
     scrape_url_page() # Récupérer les adresses des magasins grâce à chaque URL
     print("🔄 Récupération des adresses des magasins...")  # Afficher un message de début de récupération des adresses
-    local_csv_magasins = clean_json_data(json_maglist) # Nettoyer les données et les exporter en CSV
+
+    #version sans l'assignation des IDs uniques :
+    #local_csv_magasins = clean_json_data(json_maglist)  # Nettoyer les données et les exporter en CSV
+    #au lieu de json_maglist_cleaned, json_maglist_cleaned_ids, et local_csv_magasins
+
+    #version avec l'assignation des IDs uniques :
+    # charger le JSON manuellement (car clean_json_data le ferait mais sauvegarderait trop vite)
+    try:
+        with open(json_maglist, "r", encoding="utf-8") as f:
+            data_raw = json.load(f)
+    except FileNotFoundError:
+        print(f"❌ Erreur : Le fichier {json_maglist} est introuvable.")
+        return
+
+    # 2. On applique le pipeline de nettoyage (récupéré depuis pipeline_mag.py)
+    data_cleaned = pipeline(data_raw)
+
+    # 3. On ajoute les IDs uniques (maintenant ça marche car data_cleaned est bien une liste)
+    data_with_ids = assign_unique_ids_to_maglist(data_cleaned)
+
+    # 4. On sauvegarde le CSV final ici via Pandas
+    df = pd.DataFrame(data_with_ids)
+    df.to_csv(csv_data_mag, index=False, encoding="utf-8", sep='|', lineterminator="\n")
+
+    local_csv_magasins = csv_data_mag  # Le chemin du fichier généré
+    # ------------------------------------
+
+    print(f"✅ Scraping des adresses des magasins terminé et sauvegardée localement : {local_csv_magasins}")
+
+    local_file_path_magasins = local_csv_magasins
+    filename_magasins = local_file_path_magasins.split("/")[-1]
+    distant_file_path_magasins = os.path.join(repertoire, subrepertoire, filename_magasins)
+
+    return {
+        "local_file_path_magasins": local_file_path_magasins,
+        "distant_file_path_magasins": distant_file_path_magasins
+    }
     print(f"✅ Scraping des adresses des magasins terminé et sauvegardée localement : {local_csv_magasins}")
     local_file_path_magasins = local_csv_magasins  # Chemin complet du fichier local des magasins ######>>>>>>> ptt supprimer cette ligne
     filename_magasins = local_file_path_magasins.split("/")[-1]  # récupérer le nom du fichier à partir du chemin local
@@ -39,8 +77,6 @@ def main_magasins():
         "local_file_path_magasins": local_file_path_magasins,
         "distant_file_path_magasins": distant_file_path_magasins
     }
-
-
 
 """ # ancienne version avec l'envoi du fichier dans le Data Lake depuis ce script
 ##### Envoi du fichier dans le Data Lake #####

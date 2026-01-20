@@ -1,4 +1,4 @@
-from db_models import DataMeteo, Magasins, Deces, ConditionsMeteo, CatProduits, Ville
+from db_models import DataMeteo, Magasins, ConditionsMeteo, CatProduits, Ville
 import os
 
 # Chemin absolu vers le répertoire 'output' contenant les fichiers CSV
@@ -12,8 +12,7 @@ MODEL_TO_FILE = {
     Magasins: 'data_magasins.csv',      # Correspond à la table 'magasins'
     DataMeteo: 'data_meteo.csv',    # Correspond à la table 'data_meteo'
     CatProduits: 'cat_produits.csv',  # Correspond à la table 'cat_produits'
-    ConditionsMeteo: 'conditions_meteo.csv',# Correspond à la table 'conditions_meteo'
-    Deces: 'deces.csv'           # Correspond à la table 'deces'
+    ConditionsMeteo: 'conditions_meteo.csv'# Correspond à la table 'conditions_meteo'
 }
 
 CODE_POSTAL_MAPPING = {

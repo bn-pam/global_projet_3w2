@@ -7,7 +7,7 @@ from scrapmag_todb.scraper.main import main_maglist as run_scraping_maglist
 from scrapmag_todb.scraper.main import main_magasins as run_scraping_magasins
 from get_insee_contours.main import main as run_insee
 from datalake_save import save_to_datalake # fonction de sauvegarde sur le Data Lake
-from script_big_data.get_parquet_meteo import main as run_meteo_parquet # fonction pour générer le fichier parquet météo
+from script_big_data.get_parquet_meteo import main as run_meteo_histo # fonction pour générer le fichier parquet météo
 
 # imports propres à dagster
 from dotenv import load_dotenv  # Importer la fonction pour charger les variables d'environnement depuis le fichier .env
@@ -260,7 +260,7 @@ def meteo_parquet_file(context):
     # il faudrait ajouter meteo_raw_file en argument de cette fonction.
     # Pour l'instant, je l'exécute comme un script indépendant.
 
-    dict_filepaths_parquet = run_meteo_parquet()
+    dict_filepaths_parquet = run_meteo_histo()
 
     # IMPORTANT: Assure-toi que ton script 'get_parquet_meteo.py' retourne bien
     # un dictionnaire avec des clés explicites, par exemple :

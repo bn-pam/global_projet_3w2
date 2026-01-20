@@ -3,6 +3,7 @@ import os
 from azure.identity import DefaultAzureCredential
 from azure.keyvault.secrets import SecretClient
 from azure.storage.blob import BlobServiceClient
+from azure.storage.blob import ContainerClient
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -37,6 +38,11 @@ def save_to_datalake(local_file_path, distant_file_path=None):
     if distant_file_path is None:
         distant_file_path = os.path.basename(local_file_path)
 
+    # Si le chemin "distant" commence par le nom du container, on l'enlève.
+    # Cela évite l'effet "pboastroconteneur/pboastroconteneur/..."
+    if container_name and distant_file_path.startswith(f"{container_name}/"):
+        distant_file_path = distant_file_path.replace(f"{container_name}/", "", 1)
+
     blob_name = distant_file_path
 
     try:
@@ -44,11 +50,11 @@ def save_to_datalake(local_file_path, distant_file_path=None):
         #connection_string = get_secret_from_keyvault()
 
         # Création du client BlobService avec la SAS URL
-        blob_service_client = BlobServiceClient(account_url=sas_url)
+        ##blob_service_client = BlobServiceClient(account_url=sas_url)
         # 2. On se connecte au Blob Storage avec cette clé
         #blob_service_client = BlobServiceClient.from_connection_string(connection_string)
-        container_client = blob_service_client.get_container_client(container_name)
-
+        ##container_client = blob_service_client.get_container_client(container_name)
+        container_client = ContainerClient.from_container_url(sas_url)
         # 3. Création / Upload
         try:
             if not container_client.exists():

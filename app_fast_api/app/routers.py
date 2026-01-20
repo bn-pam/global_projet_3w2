@@ -1,7 +1,7 @@
 # routers.py pour définir les routes de l'API
 from schemas import DataMeteoMagasins, VilleMeteoCatProduits, DataMeteoVille, MagMeteoCatProduits # Importe les schémas Pydantic pour la validation des données
 from database_app import get_db # Importe la dépendance de session BDD
-from crud import get_ville_meteo_from_db_orm, get_mag_meteo_from_db_orm, get_ville_catproduit_from_db_orm, get_mag_catproduit_from_db_orm # Importe la fonction CRUD pour récupérer les données
+from crud import get_ville_meteo_from_db_orm, get_mag_meteo_from_db_orm, get_ville_catproduit_from_db_orm, get_mag_catproduit_from_db_orm, get_mag_produit_and_stats_from_db, get_meteo_stats_comparison# Importe la fonction CRUD pour récupérer les données
 from auth import check_api_key # Importe la fonction de vérification du secret API
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -110,7 +110,7 @@ async def read_azure_catproduit_mag(code_postal: int, db: Session = Depends(get_
     Endpoint pour récupérer la catégorie et la sous-catégorie de produit suggérée pour la météo d'un magasin situé
     dans une ville donnée, grâce à son code postal, depuis la BDD Azure SQL.
     --> Par exemple La ville d'Annecy avec le code postal est 74000.
-    --> Par exemple pour la ville de Cahmonix le code_postal est 74400.
+    --> Par exemple pour la ville de Chamonix le code_postal est 74400.
     Injecte une session DB via Depends(get_db) et appelle la fonction CRUD.
     """
     print(f"Router: Requête reçue pour code_postal: {code_postal}")
@@ -127,3 +127,51 @@ async def read_azure_catproduit_mag(code_postal: int, db: Session = Depends(get_
         # Gérer les erreurs potentielles venant du CRUD ou d'ailleurs
         print(f"Router: Erreur lors de la récupération des données météo pour le code_postal {code_postal}: {e}")
         raise HTTPException(status_code=500, detail="Erreur interne du serveur lors de l'accès aux données.")
+
+
+@router.get("/mag-histometeo/{code_postal}")
+def read_meteo_analyse(code_postal: int, db: Session = Depends(get_db)):
+    """
+    Route 'Analyse Météo' :
+    Renvoie uniquement la comparaison de température (Réelle vs Normale hebdo)
+    avec le calcul de l'écart et le statut (ex: "Beaucoup plus chaud").
+    Renseignez le code postal d'un magasin existant, exemple 59810 pour le magasin de Lesquin
+    """
+    try:
+        # Appel de la fonction CRUD simple (sans les produits)
+        stats = get_meteo_stats_comparison(db, code_postal)
+
+        if not stats:
+            raise HTTPException(status_code=404, detail="Données météo introuvables pour ce code postal")
+
+        return stats
+
+    except Exception as e:
+        print(f"Erreur : {e}")
+        raise HTTPException(status_code=500, detail="Erreur interne serveur")
+
+
+@router.get("/mag-catproduit-histometeo/{code_postal}")
+def read_marketing_context(code_postal: int, db: Session = Depends(get_db)):
+    """
+    Retourne la météo de la ville du magasin, sa comparaison à la normale hebdo de l'histo (plus chaud/ plus froid)
+    et les produits à mettre en avant pour ce magasin.
+    Renseignez le code postal d'un magasin existant, exemple 59810 pour le magasin de Lesquin
+    """
+    try:
+        # 1. On appelle la fonction "Totale" du CRUD
+        results = get_mag_produit_and_stats_from_db(db, code_postal)
+
+        # 2. Gestion du cas "Pas de données"
+        if not results:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Magasin inconnu ou pas de données météo pour le CP {code_postal}"
+            )
+
+        return results
+
+    except Exception as e:
+        # En cas de crash imprévu, on loggue l'erreur pour comprendre
+        print(f"Erreur API : {e}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")

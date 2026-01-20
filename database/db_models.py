@@ -95,27 +95,6 @@ class ConditionsMeteo(Base):
     produits = relationship("ProduitConditionMeteo", back_populates="conditions_meteo")
     data_meteos = relationship("DataMeteoCondition", back_populates="condition_meteo")
 
-class Deces(Base):
-    __tablename__ = 'deces'
-    __table_args__ = (
-        UniqueConstraint('nom', 'prenoms', 'date_naissance', 'acte_deces', name='deces_unique'),
-    )
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    nom = Column(String(250))
-    prenoms = Column(String(250))
-    sexe = Column(Integer)
-    date_naissance = Column(Date, nullable=True)
-    CP_naissance = Column(String)
-    commune_naissance = Column(String(250), nullable=True)
-    pays_naissance = Column(String(250), nullable=True)
-    date_deces = Column(DateTime, nullable=True)
-    CP_deces = Column(String)  # On garde CP_deces (mais comme String, pour la jointure)
-    acte_deces = Column(Integer, nullable=True)
-
-    # Clé étrangère vers Ville (sur code_iris).  C'est le LIEN avec la ville.
-    #code_iris = Column(String(30), ForeignKey('villes.code_iris')) #On a la FK vers code_iris
-    #ville = relationship("Ville", back_populates="deces")
-
 # Tables de jointure
 
 class ProduitConditionMeteo(Base):  # Renommé
@@ -140,3 +119,31 @@ class DataMeteoCondition(Base):
 
     data_meteo = relationship("DataMeteo", back_populates="conditions")
     condition_meteo = relationship("ConditionsMeteo", back_populates="data_meteos")
+
+
+class StatsClimat(Base):
+    __tablename__ = 'stats_climat'
+
+    # contrainte d'unicité (jamais deux fois la même ville+semaine+année)
+    __table_args__ = (
+        UniqueConstraint('code_postal', 'annee', 'semaine', name='uq_stats_cp_annee_semaine'),
+    )
+
+    # Clé primaire technique
+    id = Column(Integer, primary_key=True, autoincrement=True)
+
+    # On lie à la ville via le Code Postal
+    code_postal = Column(Integer, ForeignKey('villes.code_postal'), nullable=False)
+
+    #mois = Column(Integer, nullable=False)  # 1 à 12
+    semaine = Column(Integer, nullable=False)  # Numéro de semaine (1-52)
+    annee = Column(Integer, nullable=False) # annee
+
+    # Les stats calculées
+    temp_moy_hist = Column(Float)
+    pluie_moy_hist = Column(Float)
+    temp_min_record = Column(Float)
+    temp_max_record = Column(Float)
+
+    # Optionnel : relation pour faciliter les requêtes futures
+    # ville = relationship("Ville", backref="stats_climat")

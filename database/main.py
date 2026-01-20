@@ -1,5 +1,6 @@
 import os
 import logging
+import glob # fonction d'aide à la recherche de fichier
 from sqlalchemy import text
 import pandas as pd # Ajout de l'import pandas ici pour la préparation finale
 from db_config import FILE_DIRECTORY, MODEL_TO_FILE
@@ -421,45 +422,196 @@ def populate_match_data_meteo_conditions(engine, db_loader: DatabaseLoader):
 
     logger.info("--- Fin Peuplement Table Jointure: match_data_meteo_conditions_meteo ---")
 
+def process_historical_stats(engine, db_loader: DatabaseLoader, file_directory: str):
+    """
+    Fonction Spéciale Examen :
+    Lit le dernier fichier Parquet disponible (meteo_bigdata_*.parquet) et l'intègre.
+    """
+    logger.info("--- 🌩️ Début Traitement Big Data : Stats Climatiques ---")
+
+    # On cherche tout ce qui ressemble à "meteo_bigdata_*.parquet" dans le dossier grâce à la fonction glob
+    pattern = os.path.join(file_directory, "meteo_bigdata_*.parquet")
+    files = glob.glob(pattern)
+
+    if not files:
+        logger.warning(f"⚠️ Aucun fichier Parquet trouvé avec le motif : {pattern}. Agrégation annulée.")
+        return
+
+    # On prend le fichier le plus récent (au cas où il y en a plusieurs)
+    parquet_path = max(files, key=os.path.getctime)
+
+    filename = os.path.basename(parquet_path)
+    logger.info(f"   📂 Fichier trouvé et sélectionné : {filename}")
+
+    try:
+        # Lecture optimisée
+        logger.info(f"   Lecture du fichier Parquet...")
+
+        # Adapte ces colonnes SI elles sont différentes dans ton fichier
+        cols_needed = ['AAAAMMJJ', 'CODE_DEPT', 'TM', 'RR', 'TN', 'TX']
+
+        df_parquet = pd.read_parquet(parquet_path, columns=cols_needed)
+
+        # Préparation (Mois)
+        logger.info("   Transformation Big Data (Extraction mois, année)...")
+        df_parquet['dt'] = pd.to_datetime(df_parquet['AAAAMMJJ'], format='%Y%m%d', errors='coerce')
+        df_parquet['mois'] = df_parquet['dt'].dt.month
+        df_parquet['annee'] = df_parquet['dt'].dt.year
+
+        # Extraction du Numéro de Semaine
+        logger.info("   Transformation (Calcul des semaines)...")
+        df_parquet['dt'] = pd.to_datetime(df_parquet['AAAAMMJJ'], format='%Y%m%d', errors='coerce')
+
+        # La fonction magique qui donne le numéro de semaine (1 à 53)
+        df_parquet['semaine'] = df_parquet['dt'].dt.isocalendar().week.astype(int)
+
+        # 2. RÈGLE D'AGRÉGATION HEBDOMADAIRE
+        # On fait la moyenne de la semaine pour chaque département
+        logger.info("   Agrégation par Dept/Semaine...")
+
+        df_agg = df_parquet.groupby(['CODE_DEPT', 'semaine', 'annee']).agg({
+            'TM': 'mean',
+            'RR': 'mean',
+            'TN': 'min',
+            'TX': 'max'
+        }).reset_index()
+
+        df_agg = df_agg.rename(columns={
+            'TM': 'temp_moy_hist', 'RR': 'pluie_moy_hist',
+            'TN': 'temp_min_record', 'TX': 'temp_max_record'
+        })
+
+        # 5. MAPPING GEOGRAPHIQUE
+        logger.info("   Récupération des Villes pour le mapping...")
+        df_villes = pd.read_sql(f"SELECT code_postal FROM {Ville.__tablename__}", engine)
+
+        if df_villes.empty:
+            logger.warning("   Aucune ville en base. Impossible de lier les stats.")
+            return
+
+        # Calcul du département depuis le code postal (2 premiers caractères)
+        df_villes['CODE_DEPT'] = df_villes['code_postal'].astype(str).str.zfill(5).str[:2]
+
+        logger.info("   Jointure Stats -> Villes...")
+        df_final = pd.merge(df_villes, df_agg, on='CODE_DEPT', how='inner')
+
+        # 6. INSERTION
+        cols_finales = ['code_postal', 'semaine', 'annee', 'temp_moy_hist', 'pluie_moy_hist', 'temp_min_record',
+                        'temp_max_record']
+        df_to_insert = df_final[cols_finales].copy()
+
+        # On évite les doublons code_postal/mois
+        df_to_insert = df_to_insert.drop_duplicates(subset=['code_postal', 'semaine', 'annee'])
+
+        logger.info(f"   Insertion de {len(df_to_insert)} lignes de stats dans StatsClimat...")
+        db_loader.insert_data(StatsClimat, df_to_insert)
+
+    except Exception as e:
+        logger.exception(f"❌ Erreur lors du traitement Big Data : {e}")
+
+    logger.info("--- Fin Traitement Big Data ---")
+
+
+def get_latest_file_by_suffix(directory, suffix):
+    """
+    Cherche dans 'directory' le fichier le plus récent (alphabétiquement)
+    qui se termine par 'suffix'.
+    Ex: suffix='data_meteo.csv' -> Trouvera '2025-08-07_data_meteo.csv'
+    """
+    # Pattern de recherche : n'importe quoi (*) + le suffixe
+    pattern = os.path.join(directory, f"*{suffix}")
+
+    # Récupère tous les fichiers qui correspondent
+    files = glob.glob(pattern)
+
+    if not files:
+        return None
+
+    # L'ASTUCE : max() sur des dates YYYY-MM-DD prend forcément la plus récente !
+    # '2025-08-07' > '2023-08-23'
+    latest_file = max(files)
+
+    return latest_file
+
+
 def main():
     """Fonction principale."""
     logger.info("🚀 Démarrage du script d'insertion.")
+
+    # 1. Connexion DB
     engine = get_engine()
     if engine is None:
-         logger.critical("❌ Impossible d'obtenir le moteur SQLAlchemy. Arrêt.")
-         return
+        logger.critical("❌ Impossible d'obtenir le moteur SQLAlchemy. Arrêt.")
+        return
 
     db_loader = DatabaseLoader(engine)
 
-    logger.info("Vérification/Création des tables...")
-    db_loader.create_tables() # Appeler create_tables pour s'assurer qu'elles existent
+    # 2. CRÉATION DES TABLES (Toujours en premier !)
+    logger.info("🛠️ Vérification/Création des tables...")
+    db_loader.create_tables()
 
-    # --- ORDRE IMPORTANT : Traiter Ville EN PREMIER ---
-    logger.info(f"--- Début traitement pour {Ville.__name__} ---")
-    process_model(Ville, db_loader, FILE_DIRECTORY)
-    logger.info(f"--- Fin traitement pour {Ville.__name__} ---")
+    print(f"📂 Répertoire source : {FILE_DIRECTORY}")
 
-    # --- Traiter les autres modèles ENSUITE ---
-    # Liste des modèles SANS Ville
-    models_after_ville = [Magasins, ConditionsMeteo, CatProduits, DataMeteo, Deces]
-    # Vous pouvez ajuster cet ordre si d'autres dépendances existent
+    # 3. LISTE ORDONNÉE (Crucial pour les Foreign Keys)
+    # On ne boucle pas directement sur le dictionnaire car l'ordre n'est pas garanti.
+    # On définit l'ordre manuellement ici :
 
-    for model in models_after_ville:
-        logger.info(f"--- Début traitement pour {model.__name__} ---")
-        process_model(model, db_loader, FILE_DIRECTORY)
-        logger.info(f"--- Fin traitement pour {model.__name__} ---")
+    PROCESSING_ORDER = [
+        Ville,  # D'abord les villes (car référencées par Magasins et DataMeteo)
+        Magasins,  # Ensuite les magasins
+        ConditionsMeteo,  # Les référentiels conditions
+        CatProduits,  # Les référentiels produits
+        DataMeteo  # Enfin la météo (la plus grosse table)
+    ]
 
-    # --- PEUPLEMENT DES TABLES DE JOINTURE (AJOUTÉ ICI) ---
-    logger.info("--- Début Peuplement des Tables de Jointure ---")
+    # 4. BOUCLE DE TRAITEMENT
+    for model in PROCESSING_ORDER:
 
-    # Appeler la nouvelle fonction pour la première table de jointure
+        # On récupère le suffixe associé au modèle depuis le config
+        file_suffix = MODEL_TO_FILE.get(model)
+
+        if not file_suffix:
+            logger.warning(f"⚠️ Pas de fichier configuré pour {model.__name__}. On passe.")
+            continue
+
+        # A. On cherche le fichier LE PLUS RÉCENT
+        file_path = get_latest_file_by_suffix(FILE_DIRECTORY, file_suffix)
+
+        if file_path:
+            filename = os.path.basename(file_path)
+            logger.info(f"🚀 Traitement de : {filename} (pour la table {model.__tablename__})")
+
+            # B. Chargement
+            loader = DataframeLoader(file_path)
+
+            # C. Transformation
+            df_transformed = loader.transform(model, db_loader=db_loader)
+
+            # D. Insertion
+            if df_transformed is not None:
+                # Optionnel : Si tu veux vider Magasins avant (Attention aux FK !)
+                # if model == Magasins: db_loader.truncate_table(model)
+
+                db_loader.insert_data(model, df_transformed)
+        else:
+            logger.warning(f"⚠️  Aucun fichier trouvé finissant par '{file_suffix}' pour {model.__name__}")
+
+    # --- 5. PEUPLEMENT DES TABLES DE JOINTURE ---
+    logger.info("--- 🔗 Début Peuplement des Tables de Jointure ---")
+
+    # Table de liaison Produits <-> Conditions
     populate_match_produits_conditions(engine, db_loader)
 
-    # (On ajoutera ici l'appel pour la deuxième table de jointure plus tard)
+    # Table de liaison Météo <-> Conditions (Le taggage météo)
     populate_match_data_meteo_conditions(engine, db_loader)
 
     logger.info("--- Fin Peuplement des Tables de Jointure ---")
-    logger.info("✅ Fin du script d'insertion.")
+
+    # --- 6. STATISTIQUES HISTORIQUES (BIG DATA) ---
+    # Traitement du fichier Parquet séparé
+    process_historical_stats(engine, db_loader, FILE_DIRECTORY)
+
+    logger.info("✅ Fin du script d'insertion avec succès.")
 
 if __name__ == "__main__":
     main()

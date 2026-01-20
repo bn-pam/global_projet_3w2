@@ -13,8 +13,8 @@ subrepertoire = os.getenv("HISTO_METEO_DIST_DATA_DIRECTORY", "histo_meteo")
 datedoc = datetime.date.today().strftime('%Y-%m-%d')
 
 # --- 2. Configuration Météo France ---
-DATE_DEBUT = "2024-01-01"
-URL_TEMPLATE = "https://object.files.data.gouv.fr/meteofrance/data/synchro_ftp/BASE/QUOT/Q_{code}_latest-2024-2025_RR-T-Vent.csv.gz"
+DATE_DEBUT = "2025-01-01"
+URL_TEMPLATE = "https://object.files.data.gouv.fr/meteofrance/data/synchro_ftp/BASE/QUOT/Q_{code}_latest-2025-2026_RR-T-Vent.csv.gz"
 
 # Liste des départements (01-95 + Corse)
 DEPARTEMENTS = [f"{i:02d}" for i in range(1, 96) if i != 20] + ['2A', '2B']

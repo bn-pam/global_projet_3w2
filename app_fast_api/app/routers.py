@@ -1,5 +1,7 @@
 # routers.py pour définir les routes de l'API
-from schemas import DataMeteoMagasins, VilleMeteoCatProduits, DataMeteoVille, MagMeteoCatProduits # Importe les schémas Pydantic pour la validation des données
+from schemas import DataMeteoMagasins, VilleMeteoCatProduits, DataMeteoVille, MagMeteoCatProduits, MagHistoMeteo, MagMeteoCatProduitsHisto
+# Importe les schémas Pydantic pour la validation des données
+
 from database_app import get_db # Importe la dépendance de session BDD
 from crud import get_ville_meteo_from_db_orm, get_mag_meteo_from_db_orm, get_ville_catproduit_from_db_orm, get_mag_catproduit_from_db_orm, get_mag_produit_and_stats_from_db, get_meteo_stats_comparison# Importe la fonction CRUD pour récupérer les données
 from auth import check_api_key # Importe la fonction de vérification du secret API
@@ -129,8 +131,12 @@ async def read_azure_catproduit_mag(code_postal: int, db: Session = Depends(get_
         raise HTTPException(status_code=500, detail="Erreur interne du serveur lors de l'accès aux données.")
 
 
-@router.get("/mag-histometeo/{code_postal}")
-def read_meteo_analyse(code_postal: int, db: Session = Depends(get_db)):
+@router.get("/mag-histometeo/{code_postal}",  # URL de l'endpoint
+    dependencies=[Depends(check_api_key)], # Vérifie le secret API avant d'accéder à l'endpoint
+    response_model=List[MagHistoMeteo],  # Définit le format de la réponse attendue
+    tags=["BDD SQL CatMagMeteo"]  # Pour la documentation Swagger UI
+)
+async def read_meteo_analyse(code_postal: int, db: Session = Depends(get_db)):
     """
     Route 'Analyse Météo' :
     Renvoie uniquement la comparaison de température (Réelle vs Normale hebdo)
@@ -151,8 +157,12 @@ def read_meteo_analyse(code_postal: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail="Erreur interne serveur")
 
 
-@router.get("/mag-catproduit-histometeo/{code_postal}")
-def read_marketing_context(code_postal: int, db: Session = Depends(get_db)):
+@router.get("/mag-catproduit-histometeo/{code_postal}",  # URL de l'endpoint
+    dependencies=[Depends(check_api_key)], # Vérifie le secret API avant d'accéder à l'endpoint
+    response_model=List[MagMeteoCatProduitsHisto],  # Définit le format de la réponse attendue
+    tags=["BDD SQL CatMagMeteo"]  # Pour la documentation Swagger UI
+)
+async def read_marketing_context(code_postal: int, db: Session = Depends(get_db)):
     """
     Retourne la météo de la ville du magasin, sa comparaison à la normale hebdo de l'histo (plus chaud/ plus froid)
     et les produits à mettre en avant pour ce magasin.

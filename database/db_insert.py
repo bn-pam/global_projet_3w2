@@ -1,9 +1,9 @@
 import pandas as pd
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import inspect, exc, select
-from db_models import Base, Ville, Magasins, DataMeteo, CatProduits, ConditionsMeteo, ProduitConditionMeteo, DataMeteoCondition
-from db_config import CODE_POSTAL_MAPPING
-from db_connection import get_engine # On utilise le moteur, pas la session
+from .db_models import Base, Ville, Magasins, DataMeteo, CatProduits, ConditionsMeteo, ProduitConditionMeteo, DataMeteoCondition
+from .db_config import CODE_POSTAL_MAPPING
+from .db_connection import get_engine # On utilise le moteur, pas la session
 from datetime import datetime
 
 # Configuration du logging (peut être déplacée dans un fichier de configuration)
@@ -297,7 +297,49 @@ class DataframeLoader:
                                 logger.info(f"      Après validation FK: {len(df)} lignes.")
 
                             # Le résultat final des 3 étapes est maintenant dans 'df'
-                            df_final_insert = df
+                            #df_final_insert = df
+                            # === 4. Filtrage Incrémental (Ajouté) ===
+                            # vérifie l'existence en base avant insertion
+                            logger.info("   4. Filtrage Incrémental (Vérification existence en BDD)...")
+
+                            # Si db_loader est disponible et qu'on a des données
+                            if not df.empty and db_loader and hasattr(db_loader, 'engine'):
+                                try:
+                                    # A. On récupère les dates présentes dans le CSV
+                                    dates_csv = df['date'].astype(str).unique()
+                                    dates_sql = "', '".join(dates_csv)
+
+                                    # B. On interroge la BDD pour ces dates uniquement
+                                    query = f"SELECT code_postal, date, request_date FROM DataMeteo WHERE date IN ('{dates_sql}')"
+                                    df_existants = pd.read_sql(query, db_loader.engine)
+
+                                    if not df_existants.empty:
+                                        # C. Conversion de sécurité pour la comparaison
+                                        for col in ['date', 'request_date']:
+                                            df[col] = pd.to_datetime(df[col])
+                                            df_existants[col] = pd.to_datetime(df_existants[col])
+
+                                        # D. Soustraction : (CSV) - (BDD)
+                                        df_merge = pd.merge(df, df_existants,
+                                                            on=['code_postal', 'date', 'request_date'], how='left',
+                                                            indicator=True)
+
+                                        # On garde seulement les 'left_only' (ceux qui sont dans le CSV mais PAS dans la BDD)
+                                        df_final_insert = df_merge[df_merge['_merge'] == 'left_only'].drop(
+                                            columns=['_merge'])
+
+                                        nb_ignores = len(df) - len(df_final_insert)
+                                        if nb_ignores > 0:
+                                            logger.info(
+                                                f"      ✅ {nb_ignores} doublons BDD ignorés. Reste {len(df_final_insert)} lignes à insérer.")
+                                    else:
+                                        df_final_insert = df  # Rien trouvé en base, on insère tout
+                                except Exception as e:
+                                    logger.warning(
+                                        f"⚠️ Erreur lors du filtrage incrémental SQL (on insère tout par précaution) : {e}")
+                                    df_final_insert = df
+                            else:
+                                df_final_insert = df
 
                 except KeyError as e:
                     logger.error(f"❌ Erreur de colonne manquante pendant le traitement de {model.__tablename__}: {e}")

@@ -38,12 +38,13 @@ read -s DOCKER_PASSWORD
   --name <nom-du-conteneur> \
   --image <ton-user-dockerhub>/mongo:<ton-tag> \
   --cpu 1 \
-  --memory 1.5 \
+  --memory 2 \
   --registry-login-server index.docker.io \
   --registry-username <mon-login-docker-hub> \
   --registry-password $DOCKER_PASSWORD \
   --dns-name-label <un-nom-unique-dns> \
-  --ports 8000
+  --ports 8000 \
+  --os-type Linux \
   --environment-variables DB_HOST=monserveursql.database.windows.net \
 DB_NAME=Mabasededonnees \
 DB_USER=monuser \

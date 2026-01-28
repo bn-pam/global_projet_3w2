@@ -9,48 +9,42 @@ resources:
       tasks:
         - task_key: ingestion_datas_source
           notebook_task:
-            notebook_path: /Workspace/Users/pbonneau@hdfdata.onmicrosoft.com/notebooks ETL
-              medaillon/Raw_source_to_landing_target_ALL
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/Raw_source_to_landing_target_ALL
             source: WORKSPACE
           job_cluster_key: Job_cluster
         - task_key: LZ_to_raw_conditions
           depends_on:
             - task_key: ingestion_datas_source
           notebook_task:
-            notebook_path: /Workspace/Users/pbonneau@hdfdata.onmicrosoft.com/notebooks ETL
-              medaillon/Landing_to_Raw_target_COND
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/Landing_to_Raw_target_COND
             source: WORKSPACE
           job_cluster_key: Job_cluster
         - task_key: LZ_to_raw_magasins
           depends_on:
             - task_key: ingestion_datas_source
           notebook_task:
-            notebook_path: /Workspace/Users/pbonneau@hdfdata.onmicrosoft.com/notebooks ETL
-              medaillon/Landing_to_Raw_target_MAG
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/Landing_to_Raw_target_MAG
             source: WORKSPACE
           job_cluster_key: Job_cluster
         - task_key: LZ_to_raw_produits
           depends_on:
             - task_key: ingestion_datas_source
           notebook_task:
-            notebook_path: /Workspace/Users/pbonneau@hdfdata.onmicrosoft.com/notebooks ETL
-              medaillon/Landing_to_Raw_target_PDT
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/Landing_to_Raw_target_PDT
             source: WORKSPACE
           job_cluster_key: Job_cluster
         - task_key: LZ_to_raw_ventes
           depends_on:
             - task_key: ingestion_datas_source
           notebook_task:
-            notebook_path: /Workspace/Users/pbonneau@hdfdata.onmicrosoft.com/notebooks ETL
-              medaillon/Landing_to_Raw_target_VENTES
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/Landing_to_Raw_target_VENTES
             source: WORKSPACE
           job_cluster_key: Job_cluster
         - task_key: LZ_to_raw_reglesco
           depends_on:
             - task_key: ingestion_datas_source
           notebook_task:
-            notebook_path: /Workspace/Users/pbonneau@hdfdata.onmicrosoft.com/notebooks ETL
-              medaillon/Landing_to_Raw_target_RC
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/Landing_to_Raw_target_RC
             source: WORKSPACE
           job_cluster_key: Job_cluster
         - task_key: Finalisation_Silver_Gold
@@ -61,8 +55,7 @@ resources:
             - task_key: LZ_to_raw_ventes
             - task_key: LZ_to_raw_produits
           notebook_task:
-            notebook_path: /Workspace/Users/pbonneau@hdfdata.onmicrosoft.com/notebooks ETL
-              medaillon/silver_to_gold
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/silver_to_gold
             source: WORKSPACE
           job_cluster_key: Job_cluster
       job_clusters:

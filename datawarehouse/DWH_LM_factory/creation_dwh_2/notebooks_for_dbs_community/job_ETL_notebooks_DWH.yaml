@@ -1,0 +1,82 @@
+resources:
+  jobs:
+    job_ETL_notebooks_DWH:
+      name: job_ETL_notebooks_DWH
+      schedule:
+        quartz_cron_expression: 27 30 8 * * ?
+        timezone_id: Europe/Brussels
+        pause_status: UNPAUSED
+      tasks:
+        - task_key: ingestion_datas_source
+          notebook_task:
+            notebook_path: /Workspace/Users/bonneau.pam@gmail.com/NB_DWH_LM_FACTORY/00_ingestion_source_to_LZ_ALL
+            source: WORKSPACE
+        - task_key: LZ_to_raw_conditions
+          depends_on:
+            - task_key: ingestion_datas_source
+          notebook_task:
+            notebook_path: /Workspace/Users/bonneau.pam@gmail.com/NB_DWH_LM_FACTORY/01A-landing_to_raw_target_COND
+            source: WORKSPACE
+        - task_key: LZ_to_raw_magasins
+          depends_on:
+            - task_key: ingestion_datas_source
+          notebook_task:
+            notebook_path: /Workspace/Users/bonneau.pam@gmail.com/NB_DWH_LM_FACTORY/01B-landing_to_raw_target_MAG
+            source: WORKSPACE
+        - task_key: LZ_to_raw_produits
+          depends_on:
+            - task_key: ingestion_datas_source
+          notebook_task:
+            notebook_path: /Workspace/Users/bonneau.pam@gmail.com/NB_DWH_LM_FACTORY/01C-landing_to_raw_target_PDT
+            source: WORKSPACE
+        - task_key: LZ_to_raw_ventes
+          depends_on:
+            - task_key: ingestion_datas_source
+          notebook_task:
+            notebook_path: /Workspace/Users/bonneau.pam@gmail.com/NB_DWH_LM_FACTORY/01D-landing_to_raw_target_RC
+            source: WORKSPACE
+        - task_key: LZ_to_raw_reglesco
+          depends_on:
+            - task_key: ingestion_datas_source
+          notebook_task:
+            notebook_path: /Workspace/Users/bonneau.pam@gmail.com/NB_DWH_LM_FACTORY/01E-landing_to_raw_target_VENTES
+            source: WORKSPACE
+        - task_key: bronze_to_silver_DIMS
+          depends_on:
+            - task_key: LZ_to_raw_magasins
+            - task_key: LZ_to_raw_conditions
+            - task_key: LZ_to_raw_reglesco
+            - task_key: LZ_to_raw_ventes
+            - task_key: LZ_to_raw_produits
+          notebook_task:
+            notebook_path: /Workspace/Users/bonneau.pam@gmail.com/NB_DWH_LM_FACTORY/02A-bronze_to_silver_DIMS
+            source: WORKSPACE
+        - task_key: bronze_to_silver_FACTS
+          depends_on:
+            - task_key: LZ_to_raw_magasins
+            - task_key: LZ_to_raw_conditions
+            - task_key: LZ_to_raw_reglesco
+            - task_key: LZ_to_raw_ventes
+            - task_key: LZ_to_raw_produits
+          notebook_task:
+            notebook_path: /Workspace/Users/bonneau.pam@gmail.com/NB_DWH_LM_FACTORY/02B-bronze_to_silver_FACTS
+            source: WORKSPACE
+        - task_key: Finalisation_Silver_to_Gold
+          depends_on:
+            - task_key: bronze_to_silver_DIMS
+            - task_key: bronze_to_silver_FACTS
+          notebook_task:
+            notebook_path: /Workspace/Users/bonneau.pam@gmail.com/NB_DWH_LM_FACTORY/03A-silver_to_gold
+            source: WORKSPACE
+        - task_key: Creating_views_gold
+          depends_on:
+            - task_key: Finalisation_Silver_to_Gold
+          notebook_task:
+            notebook_path: /Workspace/Users/bonneau.pam@gmail.com/NB_DWH_LM_FACTORY/03B-gold_views
+            source: WORKSPACE
+      queue:
+        enabled: true
+      environments:
+        - environment_key: default
+          spec:
+            client: "1"

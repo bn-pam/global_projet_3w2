@@ -20,6 +20,10 @@ Ce dossier contient les scripts et instructions pour créer les ressources néce
   - `Resource ID`: resource id du coffre keyvault où sont stockés les secrets (ex : /subscriptions/xxxx/resourceGroups/rg-xxxx/providers/Microsoft.KeyVault/vaults/monkv)
   - `Manage Principal`: Creator, donne accès au créateur du scope.
 
+### utilité du secret scope
+- crée une stratégie d'accès entre databricks et keyvault "AzureDatabricks"
+- donne les permissions "Get" et "List" sur les secrets du keyvault à databricks via cette stratégie d'accès.
+
 ### tester l'accès aux secrets depuis un notebook databricks 
 
 ```python
@@ -29,6 +33,12 @@ print(dbutils.secrets.listScopes())
 # Lister les secrets à l'intérieur du scope "exemple_databricks_scope"
 print(dbutils.secrets.list("exemple_databricks_scope"))
 ```
+
+### compte databricks community, dans le cas de limitations de ressources azure : 
+- créer un compte databricks communautaire (community edition) sur https://databricks.com/try-databricks
+- l'uitlisation de keyvault n'est pas possible dans cette version gratuite, il faudra donc :
+- utiliser le secret scope databricks pour stocker les tokens SAS d'accès au data lake source et cible (créer les secrets "datalake-source" et "datalake-cible" dans le secret scope databricks)
+- les notebook fournis sont déjà configurés pour lire les tokens dans un secret scope databricks nommé "exemple_databricks_scope", si vous utilisez un autre nom de scope, il faudra adapter les notebooks en conséquence.
 
 ### configurer le médaillon dans databricks
 - créer un dossier notebooks ETL medaillon dans le workspace databricks (Workspace/Users/votre_email/notebooks_dwh_lm_factory)

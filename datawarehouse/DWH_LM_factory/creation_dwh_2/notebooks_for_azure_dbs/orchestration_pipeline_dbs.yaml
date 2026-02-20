@@ -1,0 +1,79 @@
+resources:
+  jobs:
+    job_ETL_notebooks_DWH:
+      name: job_ETL_notebooks_DWH
+      schedule:
+        quartz_cron_expression: 27 30 8 * * ?
+        timezone_id: Europe/Brussels
+        pause_status: UNPAUSED
+      tasks:
+        - task_key: ingestion_datas_source
+          notebook_task:
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/Raw_source_to_landing_target_ALL
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: LZ_to_raw_conditions
+          depends_on:
+            - task_key: ingestion_datas_source
+          notebook_task:
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/Landing_to_Raw_target_COND
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: LZ_to_raw_magasins
+          depends_on:
+            - task_key: ingestion_datas_source
+          notebook_task:
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/Landing_to_Raw_target_MAG
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: LZ_to_raw_produits
+          depends_on:
+            - task_key: ingestion_datas_source
+          notebook_task:
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/Landing_to_Raw_target_PDT
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: LZ_to_raw_ventes
+          depends_on:
+            - task_key: ingestion_datas_source
+          notebook_task:
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/Landing_to_Raw_target_VENTES
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: LZ_to_raw_reglesco
+          depends_on:
+            - task_key: ingestion_datas_source
+          notebook_task:
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/Landing_to_Raw_target_RC
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: Finalisation_Silver_Gold
+          depends_on:
+            - task_key: LZ_to_raw_magasins
+            - task_key: LZ_to_raw_conditions
+            - task_key: LZ_to_raw_reglesco
+            - task_key: LZ_to_raw_ventes
+            - task_key: LZ_to_raw_produits
+          notebook_task:
+            notebook_path: /Workspace/Users/pbonneau.ext@simplonformations.co/notebooks_dwh_lm_factory/silver_to_gold
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            spark_version: 15.4.x-scala2.12
+            azure_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK_AZURE
+              spot_bid_max_price: -1
+            node_type_id: Standard_D3_v2
+            spark_env_vars:
+              PYSPARK_PYTHON: /databricks/python3/bin/python3
+            enable_elastic_disk: true
+            data_security_mode: LEGACY_SINGLE_USER_STANDARD
+            runtime_engine: STANDARD
+            kind: CLASSIC_PREVIEW
+            is_single_node: false
+            num_workers: 2
+      queue:
+        enabled: true

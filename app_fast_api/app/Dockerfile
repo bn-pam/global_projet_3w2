@@ -22,7 +22,7 @@ RUN cp /tmp/zscaler.pem /usr/local/share/ca-certificates/ZscalerRootCertificate.
 RUN curl -sSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor -o /etc/apt/trusted.gpg.d/microsoft.gpg && \
     curl -sSL https://packages.microsoft.com/config/debian/11/prod.list -o /etc/apt/sources.list.d/mssql-release.list
 
-# Étape 5 : Mettre à jour les sources et installer msodbcsql18
+# Étape 5 : Mettre à jour les sources et installer msodbcsql17
 RUN apt-get update && ACCEPT_EULA=Y apt-get install -y msodbcsql17
 
 # Étape 6 : Installer les dépendances Python pour ton application

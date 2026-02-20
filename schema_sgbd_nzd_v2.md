@@ -93,3 +93,68 @@ erDiagram
 
 
 ```
+
+```mermaid
+erDiagram
+    COMMUNE {
+        int id_commune PK
+        string nom_commune UK
+        string code_insee UK
+    }
+
+    VILLE {
+        int code_postal PK "Pivot géographique"
+        int id_commune FK
+        float longitude
+        float latitude
+    }
+
+    %% --- DONNEES DU JOUR (SOURCE API) ---
+    DATA_METEO {
+        int id_data_meteo PK
+        int code_postal FK
+        timestamp request_date
+        timestamp dt "Date de la donnée (Jour)"
+        float temp_day
+        float temp_min
+        float temp_max
+        string weather_main
+        float rain
+        %% ... tes autres colonnes
+    }
+
+    %% --- NOUVELLE TABLE (SOURCE PARQUET AGREGÉE) ---
+    STATS_CLIMAT {
+        int id_stat PK
+        int code_postal FK "Lien vers la ville (ou zone)"
+        int mois "1 à 12"
+        float temp_moy_hist "Moyenne calculée sur 10 ans"
+        float temp_min_record "Record de froid"
+        float temp_max_record "Record de chaud"
+    }
+
+    MAGASIN_LRM {
+        int id_magasin_lrm PK
+        int code_postal FK
+        string adresse
+    }
+
+    %% ... Tes tables Produits/Conditions restent inchangées ...
+    CAT_PRODUIT { int id_cat_produit PK }
+    CONDITION_METEO { int id_condition_meteo PK }
+    MATCH_CAT_PRODUIT_CONDITIONMETEO { int id_fk FK }
+    MATCH_DATA_METEO_CONDITION { int id_fk FK }
+
+    %% RELATIONS
+    COMMUNE ||--|{ VILLE : "rattachée à"
+    VILLE ||--o{ MAGASIN_LRM : "localise"
+    
+    %% La symétrie entre le Réel et l'Historique
+    VILLE ||--o{ DATA_METEO : "a pour météo du jour"
+    VILLE ||--o{ STATS_CLIMAT : "a pour normales de saison"
+
+    CAT_PRODUIT ||--o| MATCH_CAT_PRODUIT_CONDITIONMETEO : "x"
+    CONDITION_METEO ||--o| MATCH_CAT_PRODUIT_CONDITIONMETEO : "x"
+    CONDITION_METEO ||--o| MATCH_DATA_METEO_CONDITION : "x"
+    DATA_METEO ||--o| MATCH_DATA_METEO_CONDITION : "x"
+```

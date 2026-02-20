@@ -51,7 +51,7 @@ def configure_driver(): # Configurer le driver Selenium
     # options.add_argument('--disable-collect-profiler-timeline-data') # Désactiver la collecte de données de profilage
     # options.add_argument("--headless")  # Exécuter en mode sans tête (optionnel, à commenter si vous voulez voir le navigateur)
     # options.add_argument("--disable-dev-shm-usage")
-    # options.add_argument("--disable-extensions") # Désactive les extensions Chrome, peut améliorer les performances et la stabilité.
+    options.add_argument("--disable-extensions") # Désactive les extensions Chrome, peut améliorer les performances et la stabilité.
     # options.add_argument("--disable-infobars") # Désactive la barre d'info "Chrome est contrôlé par un logiciel de test automatisé".
 
     try:

@@ -1,5 +1,5 @@
-from db_connection import get_connection
-from db_models import Base
+from .db_connection import get_connection
+from .db_models import Base
 
 SessionLocal = get_connection() # Récupérer la session
 session = SessionLocal()  # Créer la session

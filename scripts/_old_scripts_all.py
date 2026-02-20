@@ -3,7 +3,7 @@ from meteo_get.main import main as run_meteo
 from scrapmag_todb.scraper.main import main_magasins as run_scraping_magasins
 from scrapmag_todb.scraper.main import main_maglist as run_scraping_maglist
 from get_insee_contours.main import main as run_insee
-from datalake_save import save_to_datalake  # fonction de sauvegarde sur le Data Lake
+from datalake_save_old import save_to_datalake  # fonction de sauvegarde sur le Data Lake
 import os
 import logging
 from dotenv import load_dotenv  # Importer la fonction pour charger les variables d'environnement depuis le fichier .env

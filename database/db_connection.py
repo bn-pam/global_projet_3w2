@@ -2,9 +2,10 @@ import os
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-
+import logging
 # Charge les variables d'environnement à partir du fichier .env
 load_dotenv()
+
 
 # Paramètres de connexion (informations relatives à Azure SQL Server)
 DB_HOST = os.getenv("DB_HOST")
@@ -23,6 +24,8 @@ def get_engine():  # La fonction doit s'appeler get_engine
 
         # Créer l'engine de connexion
         engine = create_engine(conn_str)
+        # Afficher un message de succès précisant la base de données connectée et l'hôte
+        logging.info(f"🔌 Connecté à la base : {engine.url.database} sur {engine.url.host}")
 
         # Test de connexion (facultatif, mais utile pour le débogage)
         with engine.connect() as conn:

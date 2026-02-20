@@ -30,7 +30,7 @@ class Magasin(Base):
 Base.metadata.create_all(bind=engine)
 
 # Charger le fichier CSV
-csv_file = "../output/data_magasins.csv"
+csv_file = "../output/2025-03-25_data_magasins.csv"
 df = pd.read_csv(csv_file, quotechar='"')
 
 # Créer une session SQLAlchemy

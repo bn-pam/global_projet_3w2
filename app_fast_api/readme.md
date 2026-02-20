@@ -1,18 +1,70 @@
-## aide pour Docker
+# Documentation pour Docker
 
-### lancement grâce à docker compose et vérifications locales du docker : 
+# créer mon image docker via docker compose
 
-#### exécuter le conteneur grâce à docker compose (attention le mdp est avec des guillemets simples en cas de caractères spéciaux) : 
->`DB_HOST="Monserveur" \                                  
-DB_NAME="Madatabase" \
-DB_USER="Monlogin" \
-DB_PASSWORD='Monmotdepassecomplexe$%' \
-DB_DRIVER="Nomdemondriverdatabase" \
-DB_PORT="Monport" \
-API_KEY="Monmotdepasseapi" \
-docker-compose up`
+## 0. (re)créer l'image avec docker compose : 
+> aller à la racine où se trouve le docker-compose.yaml
 
-#### vérifier que le docker est bien présent et son nom :
+`cd app_fast_api/`
+`docker compose build`
+
+## une fois l'image créée, la pousser sur le repo dockerhub
+## 1. Trouver l'ID ou le nom de l'image créée par compose
+`docker images`
+
+## 2. Tagger mon image : 
+`docker tag <IMAGE_ID> <USER_DOCKER>/<NOM_PROJET>:v1`
+
+## 3. se connecter à docker hub via la CLI
+`docker login`
+
+## 4. Push mon image sur le repo docker hub
+`docker push NomCompteDockerhub/nom_image:v1`
+
+## 5. Déployer (instancier) mon image via Azure containers
+
+### 5.1 se connecter à azure via la CLI
+`az login`
+
+### 5.2 enregistrer son mot de passe docker dans une variable d'environnement locale
+read -s DOCKER_PASSWORD 
+> taper son mot de passe docker
+
+### 5.3 créer un conteneur azure via l'image docker hébergée sur docker hub, en passant les variables d'environnement nécessaires au fonctionnement de l'API
+### astuce : si les mdp a un $ il faut mettre des simple quotes ' ' autour du mdp, exemple ici pour DB_PASSWORD
+
+`az container create \
+  --resource-group <nom-du-groupe-de-ressources> \
+  --name <nom-du-conteneur> \
+  --image <ton-user-dockerhub>/mongo:<ton-tag> \
+  --cpu 1 \
+  --memory 2 \
+  --registry-login-server index.docker.io \
+  --registry-username <mon-login-docker-hub> \
+  --registry-password $DOCKER_PASSWORD \
+  --dns-name-label <un-nom-unique-dns> \
+  --ports 8000 \
+  --os-type Linux \
+  --environment-variables DB_HOST=monserveursql.database.windows.net \
+DB_NAME=Mabasededonnees \
+DB_USER=monuser \
+DB_PASSWORD='Monpa$$word' \
+DB_DRIVER="ODBC Driver 17 for SQL Server" \
+DB_PORT=1433 \
+API_KEY="monMotdepasseAPI"
+`
+`
+## 6. vérifier le déploiement :
+az container show --resource-group <nom-du-groupe-de-ressources> --name <nom-du-conteneur> --query ipAddress.fqdn
+
+## 7. une fois l'ip récupérée, faire un test via curl ou navigateur :
+curl http://<fqdn-obtenu>:8000/docs
+
+## annexe : debuguer l'API une fois déployée sur azure container instances :
+az container logs --resource-group <nom-du-groupe-de-ressources> --name <nom-du-conteneur>
+
+
+## tests : (local) vérifier que le docker est bien présent et son nom :
 >* pour obtenir les noms des images des conteneurs locaux ou bien les conteneurs id : 
 `docker ps`
 

@@ -1,5 +1,3 @@
-# --- Variables (à définir dans terraform.tfvars) ---
-# (Toutes les variables restent les mêmes)
 variable "resource_group_name" {
   type = string
 }
@@ -12,18 +10,13 @@ variable "tenant_id" {
 variable "databricks_workspace_name" {
   type = string
 }
-variable "data_factory_name" {
-  type = string
-}
+#variable "data_factory_name" {type = string}
 variable "key_vault_name" { type = string }
-variable "synapse_workspace_name" { type = string }
-variable "dwh_pool_name" { type = string }
+#variable "synapse_workspace_name" { type = string }
+#variable "dwh_pool_name" { type = string }
 variable "datalake_name" { type = string }
-variable "synapse_sql_admin_login" { type = string }
-variable "synapse_sql_admin_password" {
-  type = string
-  sensitive = true
-}
+#variable "synapse_sql_admin_login" { type = string }
+#variable "synapse_sql_admin_password" {type = string sensitive = true}
 variable "containers" {
   description = "La liste des dossiers pour l'architecture Médaillon."
   type        = set(string)
@@ -31,3 +24,4 @@ variable "containers" {
 }
 variable subscription_id { type = string }
 variable token_df {type = string}
+variable databricks_location { type = string }

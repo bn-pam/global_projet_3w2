@@ -33,13 +33,16 @@ graph TD
         Meteo["Script Météo"]
         INSEE["Script INSEE"]
         BDD_cat["Script BDD Azure"]
+        Historique_Meteo["Script Historique Météo"]
         Scraping_List["Script Scraping (Liste Magasins)"] --> Scraping_Details["Script Scraping (Détails Magasins)"]
+        
     end
 
     subgraph "Traitement et Sauvegarde"
         Meteo --> Output_Meteo["Fichier meteo.csv sur Data Lake"]
         INSEE --> Output_INSEE["Fichier insee.csv sur Data Lake"]
         BDD_cat --> Output_BDD_cat["Fichier cat_produits sur Data Lake"]
+        Historique_Meteo --> Output_Historique_Meteo["Fichier historique meteo sur Data Lake"]
         
         %% Le seul lien séquentiel est ici
         Scraping_List --> Output_List["Fichier liste_magasins.csv sur Data Lake"]
@@ -51,6 +54,7 @@ graph TD
     Start --> INSEE
     Start --> BDD_cat
     Start --> Scraping_List
+    Start --> Historique_Meteo
 
     %% Point de fin
     Output_Meteo --> Fin["✅ Fin du processus"]
@@ -58,6 +62,7 @@ graph TD
     Output_BDD_cat --> Fin
     Output_List --> Fin
     Output_Details --> Fin
+    Output_Historique_Meteo --> Fin
 ```
 
 Flux de données :

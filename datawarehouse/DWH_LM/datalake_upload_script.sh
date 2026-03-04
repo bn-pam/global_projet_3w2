@@ -1,19 +1,25 @@
 #!/bin/bash
 
-# --- Paramètres ---
-SOURCE_DOSSIER="./data_sources"    # Le dossier local contenant vos fichiers
-COMPTE_STOCKAGE="pboastro"         # Le nom de votre compte de stockage
-NOM_CONTENEUR="pboastroconteneur"  # Le nom de votre conteneur
-DEST_DOSSIER="raw"                 # Le dossier de destination dans le conteneur
+source .env
 
-echo "Début de l'upload vers le Data Lake..."
+echo "Récupération de la clé depuis Azure Key Vault..."
 
-# Commande pour uploader tous les fichiers du dossier source vers le dossier de destination
+# 1. Le script demande la clé au coffre-fort
+CLE_ACCES=$(az keyvault secret show --vault-name "$KEYVAULT_NAME" --name "$SECRET_NAME" --query "value" -o tsv)
+
+if [ -z "$CLE_ACCES" ]; then
+    echo "Erreur : Impossible de récupérer la clé depuis le Key Vault. Vérifiez le nom du coffre, du secret et vos permissions."
+    exit 1
+fi
+
+echo "Clé récupérée. Début de l'upload..."
+
+# 2. Le script utilise la clé pour l'upload
 az storage blob upload-batch \
   --source "$SOURCE_DOSSIER" \
   --destination "$NOM_CONTENEUR/$DEST_DOSSIER" \
   --account-name "$COMPTE_STOCKAGE" \
-  --auth-mode login \
+  --account-key "$CLE_ACCES" \
   --overwrite true
 
-echo "Upload terminé avec succès !"
+echo "Upload terminé."

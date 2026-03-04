@@ -55,7 +55,8 @@ def configure_driver(): # Configurer le driver Selenium
     # options.add_argument("--disable-infobars") # Désactive la barre d'info "Chrome est contrôlé par un logiciel de test automatisé".
 
     try:
-        driver = uc.Chrome(options=options, use_subprocess=True) # Utiliser Chrome avec les options spécifiées
+        driver = uc.Chrome(options=options, use_subprocess=True, # Utiliser Chrome avec les options spécifiées
+                           version_main=144) # Spécifier la version principale de Chrome pour éviter les problèmes de compatibilité
         print(f"Utilisation de l'user-agent: {user_agent}") # Afficher l'user-agent utilisé
         # attendre que le navigateur soit prêt
         print(f"Attendez... le navigateur se prépare")  # Afficher l'user-agent utilisé
@@ -180,7 +181,7 @@ def scrape_url_page(): # Fonction principale pour extraire les adresses des maga
     existing_data = load_existing_data() # Charger les données depuis le fichier JSON (dont les url), et les URLs mal traitées
     count_data = len(existing_data) # Compter le nombre de données déjà extraites
     data_still_to_extract = count_data - len(urls) # Compter le nombre de données à extraire
-    remaining_time = data_still_to_extract * 2 # Temps restant estimé en minutes (2 minutes par URL)
+    remaining_time = data_still_to_extract * (1,17) # Temps restant estimé en minutes (70 sec par URL)
     dh_fin = dateheurefinscraping(remaining_time)
     print(f"fin vers {dh_fin} ") # Afficher la date et l'heure de fin du scraping estimées
     print(f"⏳ Temps restant estimé : {remaining_time} minutes") # Afficher le temps restant estimé

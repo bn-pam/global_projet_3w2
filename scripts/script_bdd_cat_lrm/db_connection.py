@@ -1,13 +1,11 @@
 from dotenv import load_dotenv
+import os
 from sqlalchemy import create_engine
 from .config import DB_PORT, DB_DRIVER, DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, query
 
 # Charge les variables d'environnement à partir du fichier .env
 load_dotenv()
 
-server= DB_HOST
-username = DB_USER
-password = DB_PASSWORD
 query = query
 
 # Création de l'engine de connexion

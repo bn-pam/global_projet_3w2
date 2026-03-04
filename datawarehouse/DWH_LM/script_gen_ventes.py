@@ -7,7 +7,7 @@ DATE_DEBUT = "2024-09-01"
 DATE_FIN = "2025-09-30"
 FICHIER_PRODUITS_ENTREE = "cat_produits.csv"
 FICHIER_CONDITIONS_METEO = "conditions_meteo.csv"
-FICHIER_SORTIE = "ventes_simulees.csv"
+FICHIER_SORTIE = "data_sources/ventes_simulees.csv"
 
 # --- BARÈME AUTOMATIQUE POUR VENTE_BASE ---
 bareme_vente_base = {
@@ -21,8 +21,8 @@ bareme_vente_base = {
 # 1. CHARGER LES 4 FICHIERS DE CONFIGURATION
 try:
     df_produits = pd.read_csv(FICHIER_PRODUITS_ENTREE)
-    df_magasins = pd.read_csv("magasins.csv", sep='|')
-    df_regles = pd.read_csv("regles_commerciales.csv")
+    df_magasins = pd.read_csv("data_sources/magasins.csv", sep='|')
+    df_regles = pd.read_csv("data_sources/regles_commerciales.csv")
     df_conditions = pd.read_csv(FICHIER_CONDITIONS_METEO)
 except FileNotFoundError as e:
     print(f"Erreur : Le fichier {e.filename} est manquant.")

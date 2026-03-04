@@ -167,3 +167,168 @@ graph LR
         D -- Gère Accès à --> E;
     end
 ```
+
+```mermaid
+graph LR
+    %% Styles
+    classDef source fill:#f9f9f9,stroke:#333,stroke-width:2px,color:#333;
+    classDef orchestration fill:#fff4dd,stroke:#d4a017,stroke-width:2px,color:#333;
+    classDef storage fill:#e1f5fe,stroke:#01579b,stroke-width:2px,color:#333;
+    classDef governance fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px,color:#333;
+
+    %% Sources de données
+    subgraph "Sources de Données"
+        S1(API OpenWeather):::source
+        S2(Scraping Site Leroy Merlin):::source
+        S3(CSV Référentiel INSEE):::source
+        S4(BDD SQL Produits):::source
+        S5(Fichier Parquet Historique Météo):::source
+    end
+
+    %% Traitement (Intégration)
+    subgraph "Ingestion & Orchestration"
+        B[Scripts Python / Dagster]:::orchestration
+        D[Azure Active Directory]:::governance
+    end
+
+    %% Stockage (Architecture)
+    subgraph "Azure Data Lake Storage Gen2"
+        E1[(Zone Bronze : Raw)]:::storage
+        E2[(Zone Silver : Cleaned)]:::storage
+    end
+
+    %% Gouvernance
+    subgraph "Gouvernance & Audit"
+        F[Microsoft Purview]:::governance
+        G[Azure Monitor / Logs]:::governance
+    end
+
+    %% Flux
+    S1 & S2 & S3 & S4 & S5 --> B
+    B -- Auth RBAC --> D
+    B -- Ingestion --> E1
+    E1 -- Transformation --> E2
+    E2 -- Catalogage --> F
+    E2 -- Monitoring --> G
+
+```
+
+
+
+```mermaid
+graph LR
+    %% Styles
+    classDef source fill:#f9f9f9,stroke:#333,stroke-width:2px;
+    classDef orchestration fill:#fff4dd,stroke:#d4a017,stroke-width:2px;
+    classDef storage fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
+    classDef governance fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
+
+    %% Sources (C18)
+    subgraph "Sources"
+        S1(API Météo)
+        S2(Scraping Magasins)
+        S3(Référentiel INSEE)
+    end
+
+    %% Ingestion (C19)
+    B[Scripts Python / Dagster]:::orchestration
+
+    %% Stockage Réel (C18/C19)
+    subgraph "Azure Data Lake Gen2"
+        subgraph "Conteneur : data/"
+            D1[meteo/]:::storage
+            D2[insee/]:::storage
+            D3[scrapmag/]:::storage
+        end
+    end
+
+    %% Gouvernance (C20/C21)
+    F[Microsoft Purview]:::governance
+    G[Azure Monitor / Logs]:::governance
+
+    %% Flux
+    S1 & S2 & S3 --> B
+    B -- "Upload Sécurisé" --> D1 & D2 & D3
+    D1 & D2 & D3 -- "Catalogage" --> F
+    D1 & D2 & D3 -- "Tracking" --> G
+```
+
+
+```mermaid
+graph LR
+    %% Styles
+    classDef source fill:#f9f9f9,stroke:#333,stroke-width:2px;
+    classDef orchestration fill:#fff4dd,stroke:#d4a017,stroke-width:2px;
+    classDef storage fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
+    classDef governance fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
+
+    %% Sources (C18)
+    subgraph "Sources"
+        S1(API / Scraping / SQL / Fichiers):::source
+    end
+
+    %% Ingestion (C19)
+    B[Scripts Python / Dagster]:::orchestration
+
+    %% Stockage Réel (C18/C19)
+    subgraph "Azure Data Lake Gen2"
+        D[Conteneur unique : data/]:::storage
+    end
+
+    %% Gouvernance Simplifiée (C20/C21)
+    F[Microsoft Purview : Catalogue]:::governance
+    G[Azure Monitor : Alertes]:::governance
+
+    %% Flux
+    S1 --> B
+    B -- "Authentification AD" --> D
+    D -.-> F
+    D -.-> G
+
+```
+
+
+```mermaid
+graph LR
+    %% Styles
+    classDef source fill:#f9f9f9,stroke:#333,stroke-width:2px,color:#333;
+    classDef orchestration fill:#fff4dd,stroke:#d4a017,stroke-width:2px,color:#333;
+    classDef storage fill:#e1f5fe,stroke:#01579b,stroke-width:2px,color:#333;
+    classDef governance fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px,color:#333;
+    classDef security fill:#fff1f1,stroke:#e91e63,stroke-width:2px,color:#333;
+
+    %% Sources de données
+    subgraph "Sources de Données"
+        S1(API OpenWeather):::source
+        S2(Scraping Site Leroy Merlin):::source
+        S3(CSV Référentiel INSEE):::source
+        S4(BDD SQL Produits):::source
+        S5(Fichier Parquet Historique):::source
+    end
+
+    %% Ingestion & Sécurité (C19/C21)
+    subgraph "Ingestion & Sécurité"
+        B[Scripts Python / Dagster]:::orchestration
+        KV[[🔑 Azure Key Vault]]:::security
+        D[Azure Active Directory]:::governance
+    end
+
+    %% Stockage (Architecture C18)
+    subgraph "Azure Data Lake Storage Gen2"
+        E1[(Zone Bronze : data/)]:::storage
+    end
+
+    %% Gouvernance & Audit (C20/C21)
+    subgraph "Surveillance"
+        F[Microsoft Purview]:::governance
+        G[Azure Monitor / Logs]:::governance
+    end
+
+    %% Flux
+    S1 & S2 & S3 & S4 & S5 --> B
+    B -- "1. Récupère Secret" --> KV
+    B -- "2. Authentification" --> D
+    B -- "3. Upload via SAS/Secret" --> E1
+    E1 -. "Catalogage" .-> F
+    E1 -. "Monitoring" .-> G
+```

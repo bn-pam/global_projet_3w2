@@ -4,6 +4,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from .config import API_KEY, API_BASE_URI, API_FORECAST_URI, IRIS_CONTOURS_FILE, API_BASE_PARAMETERS, API_PERIOD_LENGTH
 from urllib.parse import urljoin
+import time
 # This script is designed to call a weather API for multiple cities and collect the forecast data.
 # It uses multithreading to speed up the process and handles errors gracefully.
 # it aims to collect weather data every day, and for 7 days predictions (8 days * 50k cities = 400k lines, 50k requests per day)
@@ -38,7 +39,7 @@ def load_geo_metadata():
 
 
 # --- API call using multithreading ---
-def call_api_multithreaded(metadata_list, max_workers=30):
+def call_api_multithreaded(metadata_list, max_workers=10):
     results = []
     total_locations = len(metadata_list)
     if total_locations == 0:
@@ -51,6 +52,7 @@ def call_api_multithreaded(metadata_list, max_workers=30):
 
     # --- internal function to call the API for one metadata line (one coordinates) ---
     def _fetch_one_item(row_data):
+        time.sleep(0.1)  # Une pause de 100ms permet de stabiliser la connexion
         # extracting latitude and longitude from the row_data, and code_postal and commune
         try:
             lat = row_data.get("lat")

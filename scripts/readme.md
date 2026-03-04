@@ -294,3 +294,27 @@ Voici la structure du projet :
 └── readme.md              # Ce fichier
 
 ```
+
+## Exemple de problèmes rencontrés et solutions :
+
+### 1 - La collecte de données catégories plante
+- les logs indiquent une erreur liée à la connexion à la base de données Azure
+- Solution : ajouter l'ip de la machine dans les règles de pare-feu du serveur Azure SQL pour autoriser la connexion
+
+### 2 : Le scraping de magasins plante à cause de Chrome qui se ferme
+- les logs indiquent une erreur liée à chromedriver
+- Solution : tuer le processus chromedriver pour relancer le scraping ensuite
+
+```bash
+pkill -f "chromedriver"
+```
+
+### 3 : Les données ne sont pas transférées vers le Data Lake
+- les logs indiquent une erreur d'authentification Azure
+- Solution : vérifier que vous êtes bien connecté à Azure via `az login` et que les variables d'environnement sont correctement configurées dans le fichier .env
+
+### 4 : L'interface de dagster plante ou ne répond plus
+- Solution : ouvrir dagster dans un autre navigateur que Chrome, comme Firefox ou Safari, pour éviter les plantages liés à Chrome. Vous pouvez également vérifier les logs de dagster pour identifier la cause du problème.
+
+### 5 : Les scripts de collecte ne s'exécutent pas à l'heure prévue
+- Solution : vérifier que le scheduler de dagster est bien activé et que les horaires sont correctement configurés dans le fichier dag.py. Vous pouvez également vérifier les logs du scheduler pour identifier d'éventuelles erreurs.

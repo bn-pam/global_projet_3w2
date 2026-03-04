@@ -310,7 +310,7 @@ class DataframeLoader:
                                     dates_sql = "', '".join(dates_csv)
 
                                     # B. On interroge la BDD pour ces dates uniquement
-                                    query = f"SELECT code_postal, date, request_date FROM DataMeteo WHERE date IN ('{dates_sql}')"
+                                    query = f"SELECT code_postal, date, request_date FROM data_meteo WHERE date IN ('{dates_sql}')"
                                     df_existants = pd.read_sql(query, db_loader.engine)
 
                                     if not df_existants.empty:

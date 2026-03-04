@@ -1,3 +1,8 @@
+variable "subscription_id" {
+  default = "00000000-0000-0000-0000-000000000000" # Remplacez par votre ID d'abonnement par défaut
+  type        = string
+}
+
 variable "resource_group" {
   default = "RG_DEFAULT"
   type        = string
@@ -10,6 +15,11 @@ variable "location" {
 
 variable "datalakegen2" {
   default = "datalakegen2_default"
+  type        = string
+}
+
+variable "datalakegen2_location" {
+  default = "France Central"
   type        = string
 }
 
@@ -40,10 +50,5 @@ variable "synapse_name" {
 
 variable "storage_account_type" {
   default = "Gen2"
-  type        = string
-}
-
-variable "subscription_id" {
-  default = "00000000-0000-0000-0000-000000000000" # Remplacez par votre ID d'abonnement par défaut
   type        = string
 }

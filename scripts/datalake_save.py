@@ -33,6 +33,7 @@ def get_secret_from_keyvault():
 
 def save_to_datalake(local_file_path, distant_file_path=None):
     container_name = os.getenv("CONTAINER_NAME")
+    dist_dir = os.getenv("DIST_DATA_DIRECTORY", "raw")  # Répertoire dans le Data Lake, par défaut vide
     sas_url = get_secret_from_keyvault()
 
     if distant_file_path is None:
@@ -43,7 +44,7 @@ def save_to_datalake(local_file_path, distant_file_path=None):
     if container_name and distant_file_path.startswith(f"{container_name}/"):
         distant_file_path = distant_file_path.replace(f"{container_name}/", "", 1)
 
-    blob_name = distant_file_path
+    blob_name = distant_file_path.replace("data/", f"{dist_dir}/", 1) # On remplace le préfixe local par le préfixe distant)
 
     try:
         # 1. On récupère la clé secrète via le Key Vault (Sécurisé)

@@ -29,8 +29,6 @@ flowchart TD
     subgraph OUTPUTS ["RESTITUTION / USAGE"]
         API_INT("🔌 API Interne<br>(JSON)"):::output
         CSV_FILE("📄 Export CSV<br>(SFTP)"):::output
-        WEB("🌐 Site Web<br>(Homepage)"):::output
-        EMAIL("📧 Outil Emailing<br>(Campagnes)"):::output
     end
 
     %% Liaisons
@@ -41,8 +39,7 @@ flowchart TD
     Script -->|4. Stockage Résultats| DB
     DB -->|5a. Lecture| API_INT
     DB -->|5b. Génération| CSV_FILE
-    API_INT --> WEB
-    CSV_FILE --> EMAIL
+
 ```
 
 ### Cartographie des données
@@ -124,6 +121,7 @@ classDiagram
 
 ```
 
+# Fonctionnement de l'algorithme d'aide à la décision
 ```mermaid
 flowchart TD
     %% Styles
@@ -136,18 +134,17 @@ flowchart TD
     subgraph ALGO ["LE TRAITEMENT (BATCH)"]
         Step1[1. L'Algo se réveille et regarde la météo de la journée]:::action
         Step2[2. Il sélectionne une liste de 'Produits Stars' du jour<br>Ex: Il fait chaud = Ventilateurs, Brumisateurs, Glacières]:::action
-        Step3[3. Il vérifie le stock disponible ce matin]:::action
     end
 
-    Step1 --> Step2 --> Step3
+    Step1 --> Step2
 
     subgraph RESULT ["RÉSULTAT (Figé pour 24h)"]
         Web("🌐 Site Web :<br>Mise en avant de la liste<br> affichée toute la journée"):::outcome
         Mag("🏪 Magasin :<br>Email au magasin 'Mettez en avant ces produits'"):::outcome
     end
 
-    Step3 --> Web
-    Step3 --> Mag
+    Step2 --> Web
+    Step2 --> Mag
 ```
 
 

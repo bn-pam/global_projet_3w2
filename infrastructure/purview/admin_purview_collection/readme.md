@@ -34,7 +34,7 @@ python3 create_purview_collection.py --account-name $PURVIEW_NAME --collection-n
 -> lors de l'étape scan : credentiel > new >
 - une fois la source de données enregistrée, on peut lancer un scan
 
-## lancer un scan
+## lancer un scan manuellement via la plateforme purview
 - aller dans la section "Data Map" -> "Sources" 
 - cliquer sur la source de données enregistrée
 - cliquer sur "New scan"
@@ -140,3 +140,38 @@ Voici le processus complet, étape par étape.
 11. Il est possible de configurer des scans récurrents en utilisant la planification.
 12. Assurez-vous que le scan est correctement configuré pour utiliser le Credential.
 13. Une fois le scan terminé, vérifier les résultats dans la collection spécifiée.
+
+
+## créer un scan de manière automatisée
+
+0. se loguer via azure cli
+> az login
+
+1. créer un principal de service : 
+> az ad sp create-for-rbac --name "Purview-Automation-SPN"
+
+2. conserver le bloc json retourné par la console 
+>{
+  "appId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",  // C'est le CLIENT_ID
+  "displayName": "Purview-Automation-SPN", // C'est le nom donné au service principal
+  "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",   // C'est le CLIENT_SECRET
+  "tenant": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"    // C'est le TENANT_ID
+}
+
+
+3. donner dans le datalake les permissions nécessaires à ce principal de service
+> Lecteur des données blob storage (rôle)
+
+4. donner dans purview les permissions nécessaires au principal de service, sur la collection souhaitée
+> data source Admin (rôle)
+(dans Data Map > Collection > nom de la collection souhaitée > Role assignments > Edit role assignments)
+
+5. exécuter dans l'invite de commande les commandes suivantes : 
+> export AZURE_TENANT_ID="collez_votre_tenant_id_ici"\
+> export AZURE_CLIENT_ID="collez_votre_appId_ici" \
+> export AZURE_CLIENT_SECRET="collez_votre_password_ici"
+
+6. configurer les paramètres de `run_scan_ok.py`
+
+7. exécuter `run_scan_ok.py`
+

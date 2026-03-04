@@ -1,38 +1,6 @@
-```mermaid
-graph TD
-    subgraph "Sources & Secrets"
-        SourceDL[("Data Lake Source\n(Fichiers RAW)")]
-        KV("Key Vault\n(Secrets: SAS Source, SAS Cible, PAT Databricks, SQL Synapse)")
-    end
 
-    subgraph "Traitement & Orchestration"
-        ADF("Azure Data Factory")
-        DBR("Azure Databricks\n(Notebooks - SKU Standard)")
-    end
-    
-    subgraph "Stockage & Analyse (Créé)"
-        CreatedDL("Data Lake Créé\n(pbostoragemedaillon)\nConteneur (pboastroconteneur)\n[Dossiers: bronze, silver, gold (Delta Lake)]")
-        SYN_WS("Synapse Workspace\n(pbo-synapse)")
-    end
 
-    %% Flux de données et d'authentification
-    KV -- "ADF récupère PAT Databricks" --> ADF;
-    KV -- "DBS récupère SAS Data Lakes & SQL Synapse Credentials" --> DBR;
-    ADF -- "Lance Notebook" --> DBR;
-    SourceDL -- "DBR lit données brutes via SAS Source" --> DBR;
-    DBR -- "Écrit données nettoyées (SILVER)" --> CreatedDL;
-    DBR -- "Écrit données finales (GOLD - Delta Lake)" --> CreatedDL;
-
-    %% "En fait, DBS écrit sur DL et Synapse interroge DL"
-
-    SYN_WS -- "Interroge dossiers GOLD" --> CreatedDL; 
-    %% Lien direct pour Serverless
-
-    %% Lien structurel (optionnel)
-    ADF --- DBR;
-
-```
-
+## Guide de configuration initiale des services Azure pour le Data Warehouse Médaillon avec Databricks et Synapse
 
 ### 1. 🚀 Déploiement des ressources avec Terraform
 *Résumé : Créer les ressources Azure nécessaires via Terraform.*

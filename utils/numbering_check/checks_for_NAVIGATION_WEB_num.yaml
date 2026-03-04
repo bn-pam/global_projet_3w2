@@ -1,0 +1,85 @@
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_CLIENT_DISTINCT < default:
+            name: 1 - Evolution du nombre de client distinct dans la colonne IDCLIENT_ENS de la table NAVIGATION_WEB  
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT(*) as NOMBRE_NULL_IDCLIENT_ENS
+
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_NULL_IDCLIENT_ENS < default:
+            name: 2 - Evolution du nombre de ligne avec la valeur null dans la colonne IDCLIENT_ENS de la table NAVIGATION_WEB 
+
+# Check pour SESSION_ID
+  - group by:
+
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_SESSION_ID_DISTINCT < default:
+            name: 3 - Evolution du nombre de SESSION_ID distinctes dans la table NAVIGATION_WEB 
+  - row_count < 2:
+      filter: SESSION_ID is null
+      name: 4 - Présence d'au moins une ligne avec la valeur 'null' dans la colonne SESSION_ID de la table NAVIGATION_WEB
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT(*) AS NOMBRE_DE_LIGNE
+
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_DE_LIGNE < default:
+            name: 5 - Evolution du nombre de lignes dans la table NAVIGATION_WEB 
+
+# check SESSION_DATE
+  - group by:
+
+        - MEMBER
+      checks:
+        - DIFF_NOW_MAX_DATE < 10:
+            name: 6 - Absence de ligne avec une SESSION_DATE supérieur à la date aujourd'hui moins 9 jours dans la table NAVIGATION_WEB
+  - group by:
+      query: |
+        SELECT MEMBER, date_diff( DATE(CURRENT_DATE()), MIN(DATE(SESSION_DATE)), day) AS DIFF_NOW_MIN_DATE 
+
+        - MEMBER
+      checks:
+        - DIFF_NOW_MIN_DATE < 374:
+            name: 7 - Présence de ligne dont la SESSION_DATE est suppérieur à 373 jours dans la table NAVIGATION_WEB
+
+  - row_count < 1:
+      filter: SESSION_DATE is null
+      name: 8 - Présence d'au moins une ligne avec la valeur null dans la colonne SESSION_DATE de la table NAVIGATION_WEB    
+
+#check SESSION_TYPE
+  - row_count < 1:
+      filter: SESSION_TYPE is null
+      name: 9 - Présence d'au moins une ligne avec la valeur null dans la colonne SESSION_TYPE de la table NAVIGATION_WEB    
+
+#check VECTOR_ID
+  - group by:
+
+        - MEMBER
+      checks:
+        - anomaly detection for NOMBRE_NULL_VECTOR_ID < default:
+            name: 10 - Evolution du nombre de ligne avec la valeur null dans la colonne VECTOR_ID de la table NAVIGATION_WEB 
+
+# Check MEMBER:
+  - row_count < 1:
+      filter: MEMBER is null
+      name: 11 -  Présence d'au moins une ligne avec la valeur 'null' dans la colonne MEMBER de la table NAVIGATION_WEB
+  - invalid_count(MEMBER) < 1:
+      valid values: ['AGP', 'ALI', 'AUC', 'BOU', 'BZB', 'CEE', 'CHD', 'DEC', 'ELD', 'FLU', 'GDM', 'JUL', 'KIA', 'LRM', 'NOR', 'RGO', 'TAO', 'TOP', 'TSM']
+      name: 12 - Présence de valeurs qui ne sont pas présents dans la liste de la colonne MEMBER dans la table NAVIGATION_WEB
+
+# check YEAR_MONTH
+  - row_count < 1:
+      filter: YEAR_MONTH is null
+      name: 13 - Présence d'au moins une ligne avec la valeur null dans la colonne YEAR_MONTH de la table NAVIGATION_WEB
+  - group by:
+      query: |
+        SELECT MEMBER, COUNT(DISTINCT YEAR_MONTH) AS NOMBRE_YEAR_MONTH
+
+        - MEMBER
+      checks:
+        - NOMBRE_YEAR_MONTH between 12 and 13 :
+            name: 14 - Présence de valeurs de la colonne YEAR_MONTH qui n'est pas 13 valeurs dans la table NAVIGATION_WEB

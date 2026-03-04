@@ -21,3 +21,44 @@ az sql server firewall-rule create \
     --start-ip-address <mon-ip-publique> \
     --end-ip-address <mon-ip-publique>
 ```
+
+
+## Schéma de processus de collecte, nettoyage et insertion des données (flux de chargement)
+
+```mermaid
+graph LR
+    subgraph Orchestration [Orchestrateur Principal : main.py]
+        Start(Lancement main.py) --> Loop{Boucle : <br/>Pour chaque table}
+    end
+    
+    subgraph Traitement [DataframeLoader]
+        Loop --> Read[Lecture CSV / Parquet]
+        Read --> Trans[.transform : <br/>Nettoyage & Typage]
+    end
+
+    subgraph Persistance [DatabaseLoader]
+        Trans --> Check[get_valid_postal_codes : <br/>Vérification FK]
+        Check --> SQL[Insertion via to_sql]
+    end
+
+    SQL --> Error{Erreur ?}
+    
+    Error -- OUI --> Rollback[session.rollback]
+    Rollback --> Log[Journalisation erreur]
+    Log --> Next(Passage à la <br/>table suivante)
+
+    Error -- NON --> Next
+    
+    Next --> Loop
+
+    %% Couleurs
+    classDef main fill:#ffd54f,stroke:#ff8f00,stroke-width:2px,color:black;
+    classDef loader fill:#ccf,stroke:#333,stroke-width:1px,color:black;
+    classDef bdd fill:#315ef8,stroke:#333,stroke-width:1px,color:white;
+    classDef alerte fill:#ffcdd2,stroke:#c62828,color:black;
+
+    class Start,Loop,Next main;
+    class Read,Trans loader;
+    class Check,SQL bdd;
+    class Rollback,Log alerte;
+```

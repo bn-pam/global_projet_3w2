@@ -28,13 +28,15 @@ resource "azurerm_storage_account" "datalake" {
   location                 = azurerm_resource_group.rg.location
   account_tier             = "Standard"
   account_replication_type = "LRS"
+  account_kind             = "StorageV2" # Nécessaire pour Gen2
+  is_hns_enabled           = true # Activer le namespace hiérarchique pour Gen2
 }
 
 # 3. container in storage account
-resource "azurerm_storage_container" "datalake_container" {
-  name                  = var.adlsgen2
-  storage_account_name  = azurerm_storage_account.datalake.name # Référence directe au storage ci-dessus
-  container_access_type = "private"
+
+resource "azurerm_storage_data_lake_gen2_filesystem" "datalake_fs" {
+  name               = var.adlsgen2
+  storage_account_id = azurerm_storage_account.datalake.id
 }
 
 

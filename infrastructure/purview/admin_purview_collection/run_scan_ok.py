@@ -132,7 +132,7 @@ def trigger_scan_run(headers: dict, account_name: str, datasource_name: str, sca
     """
     print(f"Lancement du scan '{scan_name}'...")
     run_id = str(uuid.uuid4())
-    api_version_run = '2021-10-01-preview'  # API version découverte via le portail
+    api_version_run = '2021-10-01-preview'  # API version fonctionnelle, découverte via le portail
     url = f"https://{account_name}.purview.azure.com/scan/datasources/{datasource_name}/scans/{scan_name}/runs/{run_id}"
     body = {"scanLevel": "Full"}
 
@@ -151,11 +151,11 @@ def main():
     Fonction principale qui orchestre le processus de création et de lancement du scan.
     """
     # paramètres du scan
-    account_name = "pbo-purview2"
-    datasource_name = "AzureDataLakeStorage-efj"
-    collection_name = "raw"
-    scan_name = "Scan-S5P"
-    credential_name = "connect-to-dl"
+    account_name = "pbo-purview2" # nom du compte purview on peut le modifier
+    datasource_name = "AzureDataLakeStorage-efj" # nom de la source de données on peut le modifier mais il faut d'abord enregistrer la source de données
+    collection_name = "raw" # nom de la collection où se trouve la source de données on peut le modifier
+    scan_name = "Scan-S5P" # nom du scan à créer on peut le modifier
+    credential_name = "connect-to-dl" # nom du credential créé dans Purview Studio
     load_dotenv()
 
     print(f"--- Début d'orchestration du scan pour la source '{datasource_name}' ---")

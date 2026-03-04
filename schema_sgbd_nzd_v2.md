@@ -1,160 +1,278 @@
+### Modèle Conceptuel de Données (MCD)
+```mermaid
+classDiagram
+direction TB
+    class DATA_METEO {
+	    request_date
+	    dt
+	    sunrise
+	    sunset
+	    temp_day
+	    temp_min
+	    temp_max
+	    temp_night
+	    temp_eve
+	    temp_morn
+	    feels_like_day
+	    feels_like_night
+	    feels_like_eve
+	    feels_like_morn
+	    pressure
+	    humidity
+	    weather_main
+	    weather_description
+	    wind_speed
+	    wind_deg
+	    wind_gust
+	    clouds
+	    pop
+	    rain
+	    snow
+	    timezone
+	    id_data_meteo
+    }
+	class STATS_CLIMATIQUES {
+        code_postal
+        semaine
+		annee
+        temp_moy_historique
+		pluie_moy_hist
+		temp_min_record
+		temp_max_record
+    }
+    class MAGASIN {
+	    adresse
+	    code_postal
+	    ville
+	    telephone
+	    url
+	    id_magasin
+    }
+    class VILLE {
+	    commune
+	    code_postal
+	    center_lon
+	    center_lat
+    }
+    class CAT_PRODUITS {
+	    univers_produit
+	    cat
+	    sous_cat
+	    url_sous_cat
+	    type_condition
+	    id_cat_produit
+    }
+    class CONDITION_METEO {
+	    type_condition
+	    champ_meteo
+	    seuil_min
+	    seuil_max
+	    unite
+	    id_condition_meteo
+    }
+    %% RELATIONS LOGIQUES
+    VILLE "1,1" -- "0,N" DATA_METEO : Concerner
+    VILLE "1,1" -- "0,N" MAGASIN : Accueillir
+    
+    %% Relation pivot par Code Postal
+    VILLE "0,N" -- "1,1" STATS_CLIMATIQUES : Possède_historique
+    
+    %% Relations N:N (Plusieurs à Plusieurs)
+    CAT_PRODUITS "0,N" -- "0,N" CONDITION_METEO : Est_éligible_à
+    DATA_METEO "0,N" -- "0,N" CONDITION_METEO : Satisfaire
+```
+### Modèle Logique de Données (MLD)
 ```mermaid
 erDiagram
-    COMMUNE {
-        int id_commune PK "Identifiant unique de la commune"
-        string nom_commune UK "Nom unique de la commune"
-        string code_insee UK "Code INSEE (optionnel, mais bon identifiant unique)"
-    }
+	VILLES {
+		int code_postal PK ""  
+        string commune  ""  
+		float center_lon  ""  
+		float center_lat  ""  
+	}
 
-    VILLE {
-        int code_postal PK "Code Postal unique de la zone"
-        int id_commune FK "Référence la commune"
-        float longitude "Longitude du centre approx. de la zone postale"
-        float latitude "Latitude du centre approx. de la zone postale"
-    }
+	MAGASINS {
+		int id_magasin PK ""  
+		string adresse  ""  
+		int code_postal FK ""  
+		string ville  ""  
+		string telephone  ""  
+		string url  ""  
+	}
 
-    DATA_METEO {
-        int id_data_meteo PK "Identifiant unique de la donnée météo"
-        int code_postal FK "Référence la zone postale (ville)"
-        timestamp request_date "date de la requête"
-        timestamp dt "date de la donnée météo"
-        timestamp sunrise "horaire du leverde soleil"
-        timestamp sunset "horaire du coucher de soleil"
-        float temp_day "température du jour"
-        float temp_min "température minimale"
-        float temp_max "température maximale"
-        float temp_night "température de la nuit"
-        float temp_eve "température de la soirée"
-        float temp_morn "température du jour"
-        float feels_like_day "température ressentie le jour"
-        float feels_like_night "température ressentie la nuit"
-        float feels_like_eve "température ressentie la soirée"
-        float feels_like_morn "température ressentie le matin"
-        int pressure "Pression atmosphérique (hPa)"
-        int humidity "Humidité (%)"
-        string weather_main "État général de la météo"
-        string weather_description "Description de la météo"
-        float wind_speed "Vitesse du vent (m/s)"
-        int wind_deg "Direction du vent (°)"
-        float wind_gust "Vitesse du vent (m/s)"
-        int clouds "Couverture nuageuse"
-        float pop "Probabilité de précipitation"
-        float rain "Volume pluie (mm)"
-        float snow "Volume neige (mm)"
-        int timezone
-    }
+	DATA_METEO {
+		int id_data_meteo PK ""  
+		int code_postal FK ""  
+		timestamp request_date  ""  
+		timestamp dt  ""  
+		timestamp sunrise  ""  
+		timestamp sunset  ""  
+		float temp_day  ""  
+		float temp_min  ""  
+		float temp_max  ""  
+		float temp_night  ""  
+		float temp_eve  ""  
+		float temp_morn  ""  
+		float feels_like_day  ""  
+		float feels_like_night  ""  
+		float feels_like_eve  ""  
+		float feels_like_morn  ""  
+		int pressure  ""  
+		int humidity  ""  
+		string weather_main  ""  
+		string weather_description  ""  
+		float wind_speed  ""  
+		int wind_deg  ""  
+		float wind_gust  ""  
+		int clouds  ""  
+		int pop  ""  
+		int rain  ""  
+		int snow  ""  
+		int timezone  ""  
+	}
 
-    MAGASIN_LRM {
-        int id_magasin_lrm PK "Identifiant unique du magasin"
-        string adresse "Adresse du magasin"
-        int code_postal FK "Référence la zone postale (ville) où se trouve le magasin"
-        string ville_nom "Nom de la ville (peut être redondant, mais utile)"
-        string telephone "Numéro de téléphone du magasin"
-        string url "URL du site web du magasin"
-    }
+	STATS_CLIMATIQUES {
+		int id_stat_climat PK ""  
+		int code_postal FK ""  
+		int semaine  ""  
+		int annee  ""  
+		float temp_moy_historique  ""  
+		float pluie_moy_hist  ""  
+		float temp_min_record  ""  
+		float temp_max_record  ""  
+	}
 
-    CAT_PRODUIT {
-        int id_cat_produit PK "Identifiant unique de la catégorie de produit"
-        string univers_produit "Univers de produit (ex: jardin, bricolage, etc.)"
-        string cat "Catégorie de produit"
-        string sous_cat "Catégorie secondaire de produit"
-        string url_sous_cat "URL de la catégorie de produit"
-        string type_condition "Type de condition météo associée"
-    }
+	CAT_PRODUITS {
+		int id_cat_produit PK ""  
+		string univers_produit  ""  
+		string cat  ""  
+		string sous_cat  ""  
+		string url_sous_cat  ""  
+		string type_condition  ""  
+	}
 
-    CONDITION_METEO {
-        int id_condition_meteo PK "Identifiant unique de la condition météo"
-        string type_condition "Type de condition (ex: pluie, vent, etc.)"
-        string champ_meteo "Champ de la météo (ex: humidity, wind, etc.)"
-        float seuil_min "Seuil minimum de la condition"
-        float seuil_max "Seuil maximum de la condition"
-        string unite "Unité de mesure (ex: %, mm, °C, etc.)"
-    }
+	CONDITION_METEO {
+		int id_condition_meteo PK ""  
+		string type_condition  ""  
+		string champ_meteo  ""  
+		float seuil_min  ""  
+		float seuil_max  ""  
+		string unite  ""  
+	}
 
-    MATCH_CAT_PRODUIT_CONDITIONMETEO {
-        int id_cat_produit FK 
-        int id_condition_meteo FK
-    }
+	PRODUIT_CONDITION_METEO {
+		int id_cat_produit PK,FK ""  
+		int id_condition_meteo PK,FK ""  
+	}
 
-    MATCH_DATA_METEO_CONDITION {
-        int id_data_meteo FK
-        int id_condition_meteo FK
-    }
+	DATA_METEO_CONDITION {
+		int id_data_meteo PK,FK ""  
+		int id_condition_meteo PK,FK ""  
+	}
 
-
-    COMMUNE ||--|{ VILLE : "rattachée à"
-    VILLE ||--o{ MAGASIN_LRM : "localise"
-    VILLE ||--o{ DATA_METEO : "concerne"
-
-    CAT_PRODUIT ||--o| MATCH_CAT_PRODUIT_CONDITIONMETEO : "associée_à"
-    CONDITION_METEO ||--o| MATCH_CAT_PRODUIT_CONDITIONMETEO : "correspond_à"
-    CONDITION_METEO ||--o| MATCH_DATA_METEO_CONDITION : "évaluée_pour"
-    DATA_METEO ||--o| MATCH_DATA_METEO_CONDITION : "remplit_condition"
-
-
+	VILLES||--o{DATA_METEO:"concerne"
+	VILLES||--o{MAGASINS:"accueille"
+	CAT_PRODUITS||--o{PRODUIT_CONDITION_METEO:"est_éligible_à"
+	CONDITION_METEO||--o{PRODUIT_CONDITION_METEO:"participe_éligibilité"
+	DATA_METEO||--o{DATA_METEO_CONDITION:"participe_satisfaction"
+	CONDITION_METEO||--o{DATA_METEO_CONDITION:"est_satisfaite_par"
+	VILLES||--o{STATS_CLIMATIQUES:"possède_historique"
 ```
 
+### Modèle Physique de Données (MPD)
 ```mermaid
 erDiagram
-    COMMUNE {
-        int id_commune PK
-        string nom_commune UK
-        string code_insee UK
-    }
+	DATA_METEO {
+		int id_data_meteo PK "Identifiant unique de la donnée météo"  
+		int code_postal FK "Référence la zone postale (ville)"  
+		timestamp request_date  "date de la requête"  
+		timestamp dt  "date de la donnée météo"  
+		timestamp sunrise  "horaire du leverde soleil"  
+		timestamp sunset  "horaire du coucher de soleil"  
+		float temp_day  "température du jour"  
+		float temp_min  "température minimale"  
+		float temp_max  "température maximale"  
+		float temp_night  "température de la nuit"  
+		float temp_eve  "température de la soirée"  
+		float temp_morn  "température du jour"  
+		float feels_like_day  "température ressentie le jour"  
+		float feels_like_night  "température ressentie la nuit"  
+		float feels_like_eve  "température ressentie la soirée"  
+		float feels_like_morn  "température ressentie le matin"  
+		int pressure  "Pression atmosphérique (hPa)"  
+		int humidity  "Humidité (%)"  
+		string weather_main  "État général de la météo"  
+		string weather_description  "Description de la météo"  
+		float wind_speed  "Vitesse du vent (m/s)"  
+		int wind_deg  "Direction du vent (°)"  
+		float wind_gust  "Vitesse du vent (m/s)"  
+		int clouds  "Couverture nuageuse"  
+		float pop  "Probabilité de précipitation"  
+		float rain  "Volume pluie (mm)"  
+		float snow  "Volume neige (mm)"  
+		int timezone  ""  
+	}
 
-    VILLE {
-        int code_postal PK "Pivot géographique"
-        int id_commune FK
-        float longitude
-        float latitude
-    }
+	STATS_CLIMATIQUES {
+		int id_stat_climat PK "identifiant unique de la statistique climatique"  
+		int code_postal FK "code postal de la mesure"  
+		int semaine  "semaine de mesure"  
+		int annee  "année de mesure"  
+		float temp_moy_historique  "température moyenne sur la période"  
+		float pluie_moy_hist  "pluie moyenne sur la période"  
+		float temp_min_record  "température la plus basse sur la période"  
+		float temp_max_record  "température la plus élevée sur la période"  
+	}
 
-    %% --- DONNEES DU JOUR (SOURCE API) ---
-    DATA_METEO {
-        int id_data_meteo PK
-        int code_postal FK
-        timestamp request_date
-        timestamp dt "Date de la donnée (Jour)"
-        float temp_day
-        float temp_min
-        float temp_max
-        string weather_main
-        float rain
-        %% ... tes autres colonnes
-    }
+	MAGASINS {
+		int id_magasin_lrm PK "Identifiant unique du magasin"  
+		string adresse  "Adresse du magasin"  
+		int code_postal FK "Référence la zone postale (ville) où se trouve le magasin"  
+		string ville_nom  "Nom de la ville (peut être redondant, mais utile)"  
+		string telephone  "Numéro de téléphone du magasin"  
+		string url  "URL du site web du magasin"  
+	}
 
-    %% --- NOUVELLE TABLE (SOURCE PARQUET AGREGÉE) ---
-    STATS_CLIMAT {
-        int id_stat PK
-        int code_postal FK "Lien vers la ville (ou zone)"
-        int mois "1 à 12"
-        float temp_moy_hist "Moyenne calculée sur 10 ans"
-        float temp_min_record "Record de froid"
-        float temp_max_record "Record de chaud"
-    }
+	VILLES {
+		string commune  "Nom de la commune"  
+		string code_postal PK "Code postal de la localité, identifiant unique"  
+		float center_lon  "Longitude du centre approx. de la localité"  
+		float center_lat  "Latitude du centre approx. de la localité"  
+	}
 
-    MAGASIN_LRM {
-        int id_magasin_lrm PK
-        int code_postal FK
-        string adresse
-    }
+	CAT_PRODUITS {
+		int id_cat_produit PK "Identifiant unique de la catégorie de produit"  
+		string univers_produit  "Univers de produit (ex: jardin, bricolage, etc.)"  
+		string cat  "Catégorie de produit"  
+		string sous_cat  "Catégorie secondaire de produit"  
+		string url_sous_cat  "URL de la catégorie de produit"  
+		string type_condition  "Type de condition météo associée"  
+	}
 
-    %% ... Tes tables Produits/Conditions restent inchangées ...
-    CAT_PRODUIT { int id_cat_produit PK }
-    CONDITION_METEO { int id_condition_meteo PK }
-    MATCH_CAT_PRODUIT_CONDITIONMETEO { int id_fk FK }
-    MATCH_DATA_METEO_CONDITION { int id_fk FK }
+	CONDITION_METEO {
+		int id_condition_meteo PK "Identifiant unique de la condition météo"  
+		string type_condition  "Type de condition (ex: pluie, vent, etc.)"  
+		string champ_meteo  "Champ de la météo (ex: humidity, wind, etc.)"  
+		float seuil_min  "Seuil minimum de la condition"  
+		float seuil_max  "Seuil maximum de la condition"  
+		string unite  "Unité de mesure (ex: %, mm, °C, etc.)"  
+	}
 
-    %% RELATIONS
-    COMMUNE ||--|{ VILLE : "rattachée à"
-    VILLE ||--o{ MAGASIN_LRM : "localise"
-    
-    %% La symétrie entre le Réel et l'Historique
-    VILLE ||--o{ DATA_METEO : "a pour météo du jour"
-    VILLE ||--o{ STATS_CLIMAT : "a pour normales de saison"
+	CAT_PRODUIT_CONDITION_METEO {
+		int id_cat_produit FK ""  
+		int id_condition_meteo FK ""  
+	}
 
-    CAT_PRODUIT ||--o| MATCH_CAT_PRODUIT_CONDITIONMETEO : "x"
-    CONDITION_METEO ||--o| MATCH_CAT_PRODUIT_CONDITIONMETEO : "x"
-    CONDITION_METEO ||--o| MATCH_DATA_METEO_CONDITION : "x"
-    DATA_METEO ||--o| MATCH_DATA_METEO_CONDITION : "x"
+	DATA_METEO_CONDITION {
+		int id_data_meteo FK ""  
+		int id_condition_meteo FK ""  
+	}
+	CAT_PRODUITS||--o{CAT_PRODUIT_CONDITION_METEO:"est éligible à"
+	CONDITION_METEO||--o{CAT_PRODUIT_CONDITION_METEO:"correspond à"
+	CONDITION_METEO||--o{DATA_METEO_CONDITION:"est satisfaite par"
+	DATA_METEO||--o{DATA_METEO_CONDITION:"correspond à"
+	VILLES||--o{DATA_METEO:"concerne"
+	VILLES||--o{STATS_CLIMATIQUES:"possède_historique"
+    VILLES||--o{MAGASINS:"accueille"
+
 ```

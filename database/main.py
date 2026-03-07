@@ -602,8 +602,8 @@ def main():
 
     # Orchestration des briques factorisées
     insert_referentiels() # insertion des référentiels (villes, magasins, catégories), avec deletions préalable des données déjà présentes pour éviter les doublons
-    #insert_meteo_data() # insertion incrémentale de la météo du jour, avec deletions préalable des données météo déjà présentes pour éviter les doublons
-    #insert_stats_climat() # fonction insertion big data des historiques météo, avec deletions préalable des données déjà présentes pour éviter les doublons
+    insert_meteo_data() # insertion incrémentale de la météo du jour, avec deletions préalable des données météo déjà présentes pour éviter les doublons
+    insert_stats_climat() # fonction insertion big data des historiques météo, avec deletions préalable des données déjà présentes pour éviter les doublons
 
     logger.info("✅ Pipeline terminé avec succès.")
 

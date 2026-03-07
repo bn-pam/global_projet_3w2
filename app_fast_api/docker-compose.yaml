@@ -5,7 +5,7 @@ services:  # Déclaration des services (conteneurs) que tu souhaites exécuter
     build:  # Indique que l'image sera construite à partir d'un Dockerfile
       context: ./app  # Le répertoire où Docker recherchera le Dockerfile et tous les fichiers nécessaires à la construction
       dockerfile: Dockerfile  # Le nom du fichier Dockerfile, ici il est bien nommé "Dockerfile"
-    image: mon-app-meteo7:latest  # L'image construite sera taguée sous le nom "mon-app-meteo4" avec le tag "latest"
+    image: mon-api-meteo:v2  # L'image construite sera taguée sous le nom "mon-api-meteo" avec le tag "latest"
     platform: linux/amd64
     environment:
       DB_HOST: ${DB_HOST}

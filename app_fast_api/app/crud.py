@@ -1,8 +1,7 @@
 # app/crud.py (Version ORM) pour la logique d'accès aux données
-
 from db_models import Ville, DataMeteo, Magasins, CatProduits, DataMeteoCondition, ProduitConditionMeteo, ConditionsMeteo, StatsClimat # Importer les CLASSES ORM depuis bis_models.py
 from sqlalchemy.orm import Session
-from sqlalchemy import select, func, and_, literal_column
+from sqlalchemy import select, func, and_, literal_column, Date
 
 def get_ville_meteo_from_db_orm(db: Session, code_postal_param: int) -> list[dict]:
     """
@@ -85,7 +84,7 @@ def get_ville_catproduit_from_db_orm(db: Session, code_postal_param: int) -> lis
                 ConditionsMeteo, DataMeteoCondition.condition_meteo_id == ConditionsMeteo.id
             ).join( # ConditionsMeteo -> ProduitConditionMeteo (via FK condition_meteo_id)
                 ProduitConditionMeteo, ConditionsMeteo.id == ProduitConditionMeteo.condition_meteo_id
-            ).join( # ProduitConditionMeteo -> CatProduits (via FK cat_produit_id)
+            ).join( # ProduitConditionMeteo -> CatProduits (via FKcat_produit_id)
                 CatProduits, ProduitConditionMeteo.cat_produit_id == CatProduits.id
             ).where( # Filtre final sur le code postal de la ville
                 Ville.code_postal == code_postal_param
@@ -160,28 +159,42 @@ def get_meteo_stats_comparison(db: Session, code_postal_param: int) -> list[dict
     Récupère la météo du jour ET la compare à la moyenne historique (StatsClimat).
     Fait une jointure intelligente sur le numéro de semaine.
     """
+
+    # --- ÉTAPE 1 : Agrégation des stats historiques pour éviter les doublons d'années ---
+    # On crée la moyenne unique par semaine/CP (12 années fusionnées en 1 seule ligne moyenne)
+    stats_avg = (
+        select(
+            StatsClimat.code_postal,
+            StatsClimat.semaine,
+            func.avg(StatsClimat.temp_moy_hist).label("temp_moy_normale")
+        )
+        .group_by(StatsClimat.code_postal, StasClimat.semaine)
+        .subquery()
+    )
+
+    # --- ÉTAPE 2 : Requête principale avec jointure sur la sous-requête ---
     stmt = (select(
         Ville.commune,
         Ville.code_postal,
         DataMeteo.date,
         DataMeteo.temp_day,  # La température actuelle (Réel)
-        StatsClimat.temp_moy_hist,  # La température moyenne historique (Norme)
-        StatsClimat.pluie_moy_hist,  # La pluie moyenne historique
-        StatsClimat.semaine  # Le numéro de semaine utilisé pour la comparaison
+        stats_avg.c.temp_moy_normale,  # La température moyenne historique (Norme consolidée)
+        stats_avg.c.semaine  # Le numéro de semaine utilisé pour la comparaison
     ).select_from(Ville)
             .join(
         DataMeteo, Ville.code_postal == DataMeteo.code_postal
     )
-            # --- C'est ICI que la magie opère ---
+            # --- C'est ICI que la magie opère (Jointure sur la subquery) ---
             .join(
-        StatsClimat,
+        stats_avg,
         and_(
             # 1. On joint sur le code postal
-            Ville.code_postal == StatsClimat.code_postal,
+            Ville.code_postal == stats_avg.c.code_postal,
 
             # 2. On calcule le numéro de semaine de la date actuelle (SQL Server)
-            # "DATEPART(iso_week, date)" transforme '2026-01-19' en '4'
-            StatsClimat.semaine == func.datepart(literal_column("iso_week"), DataMeteo.date)        )
+            # "DATEPART(iso_week, date)" transforme '2026-03-06' en '10'
+            stats_avg.c.semaine == func.datepart(literal_column("iso_week"), DataMeteo.date)
+        )
     )
             .where(Ville.code_postal == code_postal_param))
 
@@ -190,8 +203,8 @@ def get_meteo_stats_comparison(db: Session, code_postal_param: int) -> list[dict
     results_list = []
     if query_result:
         for row in query_result:
-            # 1. Calcul de l'écart
-            ecart = row.temp_day - row.temp_moy_hist
+            # 1. Calcul de l'écart basé sur la moyenne consolidée
+            ecart = row.temp_day - row.temp_moy_normale
 
             # 2. Détermination du status vs histo
             if ecart > 5:
@@ -211,7 +224,7 @@ def get_meteo_stats_comparison(db: Session, code_postal_param: int) -> list[dict
                 "date": row.date,
                 "semaine": row.semaine,
                 "temp_reelle": row.temp_day,
-                "temp_normale": row.temp_moy_hist,
+                "temp_normale": round(row.temp_moy_normale, 2),
                 "ecart": round(ecart, 2),
                 "status": status  # le résultat ici
             })
@@ -222,85 +235,78 @@ def get_mag_produit_and_stats_from_db(db: Session, code_postal_param: int) -> li
     """
     1. Récupère le Magasin et sa météo actuelle.
     2. Trouve les produits adaptés à la météo (via ConditionsMeteo).
-    3. Compare avec la normale de saison (StatsClimat) pour donner un contexte marketing/business.
-    exemple de code postal de ville avec magasin :
+    3. Compare avec la normale de saison (StatsClimat consolidée) pour le contexte business.
     """
 
+    # --- ÉTAPE 1 : Agrégation des stats historiques sur 10 ans ---
+    # On calcule la moyenne unique par semaine/CP pour éviter les doublons d'années
+    stats_avg = (
+        select(
+            StatsClimat.code_postal,
+            StatsClimat.semaine,
+            func.avg(StatsClimat.temp_moy_hist).label("temp_moy_normale")
+        )
+        .group_by(StatsClimat.code_postal, StatsClimat.semaine)
+        .subquery()
+    )
+
+    # --- ÉTAPE 2 : Requête principale avec jointures ---
     stmt = (select(
         Magasins.ville,
         Ville.code_postal,
         DataMeteo.date,
         DataMeteo.temp_day,  # Température actuelle
-        StatsClimat.temp_moy_hist,  # Température normale (Saison)
-        ConditionsMeteo.type_condition,  # Ex: "Pluie", "Ensoleillé"
-        CatProduits.cat,  # Ex: "Vêtements"
-        CatProduits.sous_cat  # Ex: "Impermeables"
-    ).select_from(Magasins)
-            # localisation et météo du jour
-            .join(
-        Ville, Magasins.code_postal == Ville.code_postal
-    ).join(
-        DataMeteo, Ville.code_postal == DataMeteo.code_postal
-    )
-            # reco produit en fonction de la météo
-            .join(
-        DataMeteoCondition, DataMeteo.id == DataMeteoCondition.data_meteo_id
-    ).join(
-        ConditionsMeteo, DataMeteoCondition.condition_meteo_id == ConditionsMeteo.id
-    ).join(
-        ProduitConditionMeteo, ConditionsMeteo.id == ProduitConditionMeteo.condition_meteo_id
-    ).join(
-        CatProduits, ProduitConditionMeteo.cat_produit_id == CatProduits.id
-    )
-            # calcul de semaine pour rapprochement histo
-            .join(
-        StatsClimat,
+        stats_avg.c.temp_moy_normale,  # Moyenne historique (consolidée)
+        ConditionsMeteo.type_condition,
+        CatProduits.cat,
+        CatProduits.sous_cat
+    ).distinct() # ✨ MODIF : Ajout de distinct pour stopper l'erreur 500
+    .select_from(Magasins)
+    .join(Ville, Magasins.code_postal == Ville.code_postal)
+    .join(DataMeteo, Ville.code_postal == DataMeteo.code_postal)
+    .join(DataMeteoCondition, DataMeteo.id == DataMeteoCondition.data_meteo_id)
+    .join(ConditionsMeteo, DataMeteoCondition.condition_meteo_id == ConditionsMeteo.id)
+    .join(ProduitConditionMeteo, ConditionsMeteo.id == ProduitConditionMeteo.condition_meteo_id)
+    .join(CatProduits, ProduitConditionMeteo.cat_produit_id == CatProduits.id)
+    # Jointure sur la sous-requête agrége
+    .join(
+        stats_avg,
         and_(
-            Ville.code_postal == StatsClimat.code_postal,
-            # Matcher la semaine de la date météo avec la semaine des stats
-            StatsClimat.semaine == func.datepart(literal_column("iso_week"), DataMeteo.date)        )
+            Ville.code_postal == stats_avg.c.code_postal,
+            # Correction subtile ici : s'assurer que le type de jointure est bien calé sur la semaine ISO
+            stats_avg.c.semaine == func.datepart(literal_column("iso_week"), func.cast(DataMeteo.date, Date))
+        )
     )
-            .where(
-        Magasins.code_postal == code_postal_param
-    )
-            .order_by(DataMeteo.date.desc())
-            )
+    .where(Magasins.code_postal == code_postal_param)
+    .order_by(DataMeteo.date.desc())
+    .limit(100)) # ✨ MODIF : Sécurité pour le timeout
 
     query_result = db.execute(stmt).fetchall()
 
     results_list = []
     if query_result:
         for row in query_result:
-            # écart température
-            ecart = row.temp_day - row.temp_moy_hist
+            # Calcul de l'écart basé sur la normale consolidée (le fameux 7.33 par exemple)
+            ecart = row.temp_day - row.temp_moy_normale
 
-            # interprétation de l'écart
-            if ecart > 5:
-                status = "Beaucoup plus chaud"
-            elif ecart > 1:
-                status = "Plus chaud"
-            elif ecart < -5:
-                status = "Beaucoup plus froid"
-            elif ecart < -1:
-                status = "Plus froid"
-            else:
-                status = "De saison"
+            # Interprétation métier de l'anomalie
+            if ecart > 5: status = "Beaucoup plus chaud"
+            elif ecart > 1: status = "Plus chaud"
+            elif ecart < -5: status = "Beaucoup plus froid"
+            elif ecart < -1: status = "Plus froid"
+            else: status = "De saison"
 
             results_list.append({
-                # Info Magasin
                 "magasin_ville": row.ville,
                 "code_postal": row.code_postal,
                 "date": row.date,
-
-                # Analyse Météo Complexe
-                "meteo_temp": row.temp_day,
-                "meteo_condition": row.type_condition,  # Ex: Pluie forte
-                "meteo_analyse": status,  # Ex: Beaucoup plus froid
+                "meteo_temp": round(row.temp_day, 1),
+                "meteo_condition": row.type_condition,
+                "meteo_analyse": status,
                 "ecart_normale": round(ecart, 1),
-
-                # Suggestion Produit
-                "produit_categorie": row.cat,  # Ex: Vêtements
-                "produit_suggestion": row.sous_cat  # Ex: Doudoune
+                "temp_normale_saison": round(row.temp_moy_normale, 1),
+                "produit_categorie": row.cat,
+                "produit_suggestion": row.sous_cat
             })
 
     return results_list

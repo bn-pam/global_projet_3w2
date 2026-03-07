@@ -14,6 +14,7 @@ from dotenv import load_dotenv  # Importer la fonction pour charger les variable
 import os
 import datetime
 from dagster import asset, Definitions, define_asset_job, ScheduleDefinition, AutoMaterializePolicy, multiprocess_executor, AssetSelection
+import sys
 
 # imports pour envoyer un email en cas d'erreur
 import smtplib
@@ -35,6 +36,16 @@ os.makedirs("data", exist_ok=True) # s'assurer que le répertoire 'data' existe 
 today_str = datetime.date.today().strftime('%Y-%m-%d') # format de la date pour les fichiers collectés
 load_dotenv()
 
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
+# On s'assure que le dossier racine ET le dossier scripts sont dans le PATH
+current_dir = os.path.dirname(os.path.abspath(__file__))
+parent_dir = os.path.abspath(os.path.join(current_dir, '..'))
+
+if parent_dir not in sys.path:
+    sys.path.append(parent_dir)
+if current_dir not in sys.path:
+    sys.path.append(current_dir)
 
 # fonction spécifique pour envoyer un email d'alerte en cas d'erreur
 def send_email_alert(subject, body):

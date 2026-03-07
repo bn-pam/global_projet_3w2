@@ -8,6 +8,9 @@
 `cd app_fast_api/`
 `docker compose build`
 
+> optionnel : ajouter le flag --no-cache pour forcer la reconstruction de l'image sans utiliser le cache des étapes précédentes
+`docker compose build --no-cache `
+
 ## une fois l'image créée, la pousser sur le repo dockerhub
 ## 1. Trouver l'ID ou le nom de l'image créée par compose
 `docker images`
@@ -53,9 +56,17 @@ DB_DRIVER="ODBC Driver 17 for SQL Server" \
 DB_PORT=1433 \
 API_KEY="monMotdepasseAPI"
 `
-`
-## 6. vérifier le déploiement :
+
+### 5.4 si l'app est déployée avec dagster (pull de l'image docker de dagster) vers Azure container instances
+- vérifier que les variables d'environnement nécessaires au fonctionnement de dagster sont aussi passées lors du déploiement du conteneur, exemple :
+- version de l'image docker utilisée pour le déploiement : `monuser/monimage:v2` (ou v3 etc.) elle doit correspondre à la version de l'image docker qui a été construite et poussée sur docker hub.
+
+## 6.1 vérifier le déploiement :
 az container show --resource-group <nom-du-groupe-de-ressources> --name <nom-du-conteneur> --query ipAddress.fqdn
+
+## 6.2 vérifier le déploiement via dagster : 
+- une tache dagster vérifie la disponibilité de l'API en faisant un test via curl ou navigateur
+- la tâche dagster doit répondre que l'API est bien disponible, avec un code de status 200, et que la documentation de l'API est accessible via http://<fqdn-obtenu>:8000/docs
 
 ## 7. une fois l'ip récupérée, faire un test via curl ou navigateur :
 curl http://<fqdn-obtenu>:8000/docs

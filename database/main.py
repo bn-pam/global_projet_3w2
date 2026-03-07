@@ -21,233 +21,198 @@ print(f"DEBUG - DATABASE: {os.getenv('DB_NAME')}")
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(name)s - %(message)s', datefmt='%Y-%m-%d %H:%M:%S')
 logger = logging.getLogger(__name__)
 
-def process_model(model, db_loader: DatabaseLoader, file_directory: str):
-    """Fonction pour traiter un modèle : chargement, transformation et insertion.
-    RETOURNE : Le DataFrame des données qui ont été réellement insérées (ou None).
+import os
+import logging
+import glob
+from sqlalchemy import text
+import pandas as pd
+from .db_config import FILE_DIRECTORY, MODEL_TO_FILE
+from .db_insert import DatabaseLoader, DataframeLoader
+from .db_models import *
+from .db_connection import get_engine
+from dotenv import load_dotenv
+
+load_dotenv(override=True)
+
+# Configuration du logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(name)s - %(message)s',
+                    datefmt='%Y-%m-%d %H:%M:%S')
+logger = logging.getLogger(__name__)
+
+
+# --- FONCTIONS UTILITAIRES ---
+
+def get_latest_file_by_suffix(directory, suffix):
     """
-    df_final_insert = None  # initialisation de la variable de retour
+    Cherche dans 'directory' le fichier le plus récent (alphabétiquement)
+    qui se termine par 'suffix'.
+    Ex: suffix='data_meteo.csv' -> Trouvera '2025-08-07_data_meteo.csv'
+    """
+    # Pattern de recherche : n'importe quoi (*) + le suffixe
+    pattern = os.path.join(directory, f"*{suffix}")
 
-    try:
-        file_name = MODEL_TO_FILE.get(model)
-        if file_name is None:
-            # Utilise le nom de la table comme fallback pour le nom de fichier
-            file_name = f"{model.__tablename__}.csv"
-            logger.warning(f"⚠️ Aucun fichier spécifié pour {model.__name__} dans MODEL_TO_FILE. Tentative avec '{file_name}'.")
+    # Récupère tous les fichiers qui correspondent
+    files = glob.glob(pattern)
 
-        file_path = os.path.join(file_directory, file_name)
+    if not files:
+        return None
 
-        if not os.path.exists(file_path):
-            logger.error(f"❌ Fichier introuvable pour {model.__name__}: {file_path}")
-            return # Arrêter le traitement pour ce modèle
+    # L'ASTUCE : max() sur des dates YYYY-MM-DD prend forcément la plus récente !
+    # '2025-08-07' > '2023-08-23'
+    latest_file = max(files)
 
-        logger.info(f"Chargement depuis : {file_path}")
-        df_loader = DataframeLoader(file_path)
-        if df_loader.df is None:
-            logger.error(f"❌ Echec du chargement du fichier {file_path} pour {model.__name__}.")
-            return # Arrêter si le chargement échoue
+    return latest_file
 
-        # --- Transformation ---
-        logger.info(f"Transformation pour {model.__name__}...")
-        # Appel simple, sans arguments supplémentaires (la version modifiée de transform n'en a plus besoin)
-        #df_transformed = df_loader.transform(model)
-        df_transformed = df_loader.transform(model, db_loader=db_loader)
+# --- ÉTAPE 1 : RÉFÉRENTIELS (Villes, Magasins, Produits) ---
 
-        if df_transformed is None:
-            logger.warning(f"⚠️ La transformation a échoué ou n'a retourné aucune donnée pour {model.__tablename__}.")
-            # Pas besoin de continuer si la transformation échoue
-            return
+def insert_referentiels():
+    """
+    ÉTAPE 1 : Insertion des données 'statiques' (Villes, Magasins, Catégories).
+    Nouveau découpage pour l'asset Dagster 'insertion_referentiels'.
+    """
+    logger.info("🚀 ÉTAPE 1 : Insertion des référentiels (Villes, Magasins, Catégories)")
+    engine = get_engine()
+    db_loader = DatabaseLoader(engine)
 
-        # --- Validation et Préparation Finale ---
-        if model == DataMeteo:
+    # 🛡️ NETTOYAGE PRÉALABLE (Ordre inverse des FK pour éviter l'erreur 42000)
+    # On utilise DELETE car TRUNCATE est interdit sur les tables référencées
+    with engine.connect() as conn:
+        logger.info("🧹 Nettoyage des tables de jointures et référentiels...")
+        conn.execute(text("DELETE FROM produit_condition_meteo"))
+        conn.execute(text("DELETE FROM magasins"))
+        conn.commit()
+
+    # LISTE ORDONNÉE (Crucial pour les Foreign Keys)
+    PROCESSING_ORDER = [Ville, ConditionsMeteo, CatProduits, Magasins]
+
+    for model in PROCESSING_ORDER:
+        file_suffix = MODEL_TO_FILE.get(model)
+        file_path = get_latest_file_by_suffix(FILE_DIRECTORY, file_suffix)
+
+        if file_path:
+            filename = os.path.basename(file_path)
+            logger.info(f"🚀 Traitement de : {filename} (pour la table {model.__tablename__})")
+
+            loader = DataframeLoader(file_path)
+            df_transformed = loader.transform(model, db_loader=db_loader)
+
+            if df_transformed is None or df_transformed.empty:
+                continue
+
+            # **Cas Spécifique pour Magasins : Validation FK post-transformation**
+            if model == Magasins:
+                logger.info("Validation FK post-transformation pour Magasins...")
+                valid_codes_set = db_loader.get_valid_postal_codes()
+
+                # --- SÉCURITÉ : Vérifier si la colonne corrigée existe ---
+                # Si elle n'existe pas (transformation échouée), on crée une copie de secours
+                cp_col = 'code_postal_corrige' if 'code_postal_corrige' in df_transformed.columns else 'code_postal'
+
+                if valid_codes_set:
+                    # On utilise la colonne de CP identifiée (corrigée ou originale)
+                    mask_invalid = ~df_transformed[cp_col].isin(valid_codes_set)
+                    inconsistent = df_transformed[mask_invalid | df_transformed[cp_col].isnull()]
+
+                    if not inconsistent.empty:
+                        logger.warning(f"‼️ {len(inconsistent)} Magasins avec CP incohérents ignorés.")
+
+                    df_final_insert = df_transformed[~mask_invalid].copy()
+
+                    # --- FIX : Renommage sécurisé ---
+                    if cp_col == 'code_postal_corrige':
+                        df_final_insert = df_final_insert.drop(columns=['code_postal']).rename(
+                            columns={'code_postal_corrige': 'code_postal'}
+                        )
+
+                    # On s'assure de ne garder que les colonnes attendues par la table SQL
+                    df_final_insert = df_final_insert[['adresse', 'code_postal', 'ville', 'telephone', 'url']]
+                    db_loader.insert_data(model, df_final_insert)
+
+                else:
+                    logger.warning("⚠️ Validation FK impossible (DB), nettoyage minimal avant insertion.")
+                    # Même en cas d'erreur de validation, on doit renommer pour que SQL accepte
+                    df_fallback = df_transformed.copy()
+                    if 'code_postal_corrige' in df_fallback.columns:
+                        df_fallback = df_fallback.drop(columns=['code_postal']).rename(
+                            columns={'code_postal_corrige': 'code_postal'}
+                        )
+                    db_loader.insert_data(model, df_fallback[['adresse', 'code_postal', 'ville', 'telephone', 'url']])
+            else:
+                # Pour les autres modèles (CatProduits, etc.)
+                db_loader.insert_data(model, df_transformed)
+
+    # Table de liaison Produits <-> Conditions
+    populate_match_produits_conditions(engine, db_loader)
+
+
+# --- ÉTAPE 2 : MÉTÉO ACTUELLE (Filtrage Incrémental) ---
+
+def insert_meteo_data():
+    """
+    ÉTAPE 2 : Insertion de la météo du jour avec FILTRAGE INCRÉMENTAL.
+    Nouveau découpage pour l'asset Dagster 'insertion_meteo_actuelle'.
+    """
+    logger.info("🚀 ÉTAPE 2 : Insertion de la météo temps réel (Anti-Join)")
+    engine = get_engine()
+    db_loader = DatabaseLoader(engine)
+
+    file_path = get_latest_file_by_suffix(FILE_DIRECTORY, MODEL_TO_FILE.get(DataMeteo))
+
+    if file_path:
+        loader = DataframeLoader(file_path)
+        df_transformed = loader.transform(DataMeteo, db_loader=db_loader)
+
+        if df_transformed is not None:
             key_columns = ['code_postal', 'date', 'request_date']
             logger.info(f"🔍 Traitement DataMeteo : Déduplication et Filtrage Incrémental...")
 
-            # 1. Déduplication interne (CSV seul) - On garde votre logique
-            initial_rows = len(df_transformed)
+            # 1. Déduplication interne (CSV seul)
             df_clean = df_transformed.drop_duplicates(subset=key_columns, keep='first')
 
-            deduplicated_rows = initial_rows - len(df_clean)
-            if deduplicated_rows > 0:
-                logger.info(f"   🧹 Nettoyage CSV : {deduplicated_rows} doublons internes supprimés.")
-
-            # 2. FILTRAGE CONTRE LA BDD (L'étape manquante !)
-            if not df_clean.empty:
-                # On récupère les dates du fichier pour limiter la requête SQL
-                dates_csv = df_clean['date'].astype(str).unique()
-
-                # S'il y a trop de dates, on évite de faire exploser la requête SQL
-                if len(dates_csv) > 0:
-                    dates_sql = "', '".join(dates_csv)
-                    logger.info(f"   🛡️ Vérification en base pour {len(dates_csv)} date(s)...")
-
-                # On interroge la base pour voir ce qui existe déjà
+            # 2. FILTRAGE CONTRE LA BDD (L'étape anti-doublon)
+            dates_csv = df_clean['date'].astype(str).unique()
+            if len(dates_csv) > 0:
+                dates_sql = "', '".join(dates_csv)
                 try:
-                    query = f"SELECT code_postal, date, request_date FROM DataMeteo WHERE date IN ('{dates_sql}')"
-                    df_existants = pd.read_sql(query, con=engine)  # Assurez-vous que 'engine' est accessible ici
+                    table_meteo = DataMeteo.__tablename__  # Récupère "data_meteo" automatiquement
+                    query = f"SELECT code_postal, date, request_date FROM {table_meteo} WHERE date IN ('{dates_sql}')"
+                    df_existants = pd.read_sql(query, con=engine)
 
                     if not df_existants.empty:
-                        # Conversion sécurisée pour la comparaison
+                        # Conversion pour comparaison propre
                         for col in ['date', 'request_date']:
                             df_clean[col] = pd.to_datetime(df_clean[col])
                             df_existants[col] = pd.to_datetime(df_existants[col])
 
-                        # ANTI-JOIN : (Ce qu'on a) MOINS (Ce qui est en base)
-                        df_merge = pd.merge(
-                            df_clean,
-                            df_existants,
-                            on=key_columns,
-                            how='left',
-                            indicator=True
-                        )
-
-                        # On ne garde que les 'left_only' (Nouveaux)
+                        # ANTI-JOIN : On ne garde que ce qui n'est pas déjà en base
+                        df_merge = pd.merge(df_clean, df_existants, on=key_columns, how='left', indicator=True)
                         df_final_insert = df_merge[df_merge['_merge'] == 'left_only'].drop(columns=['_merge'])
-
-                        nb_ignores = len(df_clean) - len(df_final_insert)
-                        if nb_ignores > 0:
-                            logger.info(f"   ⏭️ {nb_ignores} lignes ignorées car DÉJÀ en base.")
+                        logger.info(f"   ⏭️ {len(df_clean) - len(df_final_insert)} lignes déjà en base ignorées.")
                     else:
                         df_final_insert = df_clean
+
+                    if not df_final_insert.empty:
+                        db_loader.insert_data(DataMeteo, df_final_insert)
+                        # Taggage météo avec les conditions
+                        populate_match_data_meteo_conditions(engine, db_loader, df_new_meteo=df_final_insert)
                 except Exception as e:
-                    logger.warning(f"⚠️ Erreur vérification SQL ({e}). On tente l'insertion complète.")
-                    df_final_insert = df_clean
-            else:
-                df_final_insert = df_clean
-
-        # **Cas Spécifique pour Magasins : Validation FK post-transformation**
-        elif model == Magasins:
-            logger.info("Validation FK post-transformation pour Magasins...")
-            # Utilisation de la méthode ajoutée à db_loader
-            valid_codes_set = db_loader.get_valid_postal_codes()
-
-            if not valid_codes_set:
-                logger.warning(
-                    "⚠️ Impossible de récupérer les codes postaux valides depuis la DB. Validation FK pour Magasins sautée.")
-                # Si on ne peut pas valider, on continue prudemment mais on logge
-                # On utilise copy() pour éviter les SettingWithCopyWarning potentiels
-                df_validated = df_transformed.copy()
-                # Important: S'assurer que code_postal_corrige existe même si la validation est sautée
-                # Si elle n'existe pas car la transfo n'a pas eu lieu, la créer depuis code_postal original
-                if 'code_postal_corrige' not in df_validated.columns and 'code_postal' in df_validated.columns:
-                    logger.info("Création de 'code_postal_corrige' depuis 'code_postal' car validation sautée.")
-                    df_validated['code_postal_corrige'] = df_validated['code_postal']
-                elif 'code_postal_corrige' not in df_validated.columns:
-                    logger.error(
-                        "❌ Ni 'code_postal_corrige' ni 'code_postal' trouvés après transformation (validation sautée).")
-                    return  # Impossible de continuer sans colonne code postal
-
-            else:
-                # Validation sur la colonne corrigée
-                # S'assurer que la colonne existe avant de valider
-                if 'code_postal_corrige' not in df_transformed.columns:
-                    logger.error(
-                        "❌ Colonne 'code_postal_corrige' manquante avant validation FK. Vérifiez l'étape de transformation.")
-                    return  # Arrêter si la colonne essentielle manque
-
-                mask_invalid = ~df_transformed['code_postal_corrige'].isin(valid_codes_set)
-                mask_null = df_transformed['code_postal_corrige'].isnull()
-                mask_inconsistent = mask_invalid | mask_null
-
-                inconsistent = df_transformed[mask_inconsistent]
-                if not inconsistent.empty:
-                    logger.warning(
-                        f"‼️ {len(inconsistent)} Magasins avec CP incohérents ou nuls (après mapping) ne seront pas insérés:")
-                    # Afficher quelques exemples pour le débogage
-                    log_cols = ['adresse', 'ville', 'code_postal_corrige']
-                    # Inclure 'code_postal' original s'il existe pour comparaison
-                    if 'code_postal' in inconsistent.columns:
-                        log_cols.insert(2, 'code_postal')
-                    logger.warning(inconsistent[log_cols].head().to_string())
-
-                    # Garder seulement les lignes valides - Utiliser .copy() pour être sûr
-                    df_validated = df_transformed[~mask_inconsistent].copy()
-                else:
-                    logger.info(
-                        "✅ Tous les codes postaux Magasins (après mapping) sont cohérents avec la table Villes.")
-                    # Utiliser .copy() pour éviter les SettingWithCopyWarning potentiels
-                    df_validated = df_transformed.copy()
-
-            # Préparation du DataFrame final pour l'insertion (Magasins)
-            if not df_validated.empty:
-                # Colonnes exactes attendues par la table DB Magasins
-                final_columns_db = ['adresse', 'code_postal', 'ville', 'telephone', 'url']
-
-                # Créer une copie pour travailler dessus et éviter les warnings
-                df_to_prepare = df_validated.copy()
-
-                # --- DÉBUT DE LA CORRECTION ---
-                # 1. Vérifier si la colonne 'code_postal' originale existe encore
-                if 'code_postal' in df_to_prepare.columns:
-                    # Si oui, et si 'code_postal_corrige' existe aussi (ce qui devrait être le cas ici)
-                    if 'code_postal_corrige' in df_to_prepare.columns:
-                        logger.debug(
-                            "Suppression de la colonne 'code_postal' originale avant renommage de 'code_postal_corrige'.")
-                        # La supprimer pour éviter le conflit lors du renommage
-                        df_to_prepare = df_to_prepare.drop(columns=['code_postal'])
-                    else:
-                        # Cas étrange: code_postal existe mais code_postal_corrige manque après validation?
-                        logger.warning(
-                            "⚠️ Colonne 'code_postal' originale présente, mais 'code_postal_corrige' manquante après validation. Utilisation de 'code_postal' original.")
-                        # Dans ce cas, on ne renomme rien, on utilisera directement 'code_postal'
-                        pass  # On garde la colonne 'code_postal' existante
-
-                # 2. Renommer 'code_postal_corrige' en 'code_postal' (si elle existe)
-                #    Cette opération est maintenant sûre car l'ancienne 'code_postal' a été supprimée si nécessaire.
-                if 'code_postal_corrige' in df_to_prepare.columns:
-                    df_final_insert = df_to_prepare.rename(columns={'code_postal_corrige': 'code_postal'})
-                else:
-                    # Si 'code_postal_corrige' n'existait pas (cf warning précédent), df_to_prepare contient déjà 'code_postal'
-                    df_final_insert = df_to_prepare
-
-                # 3. Vérifier si toutes les colonnes finales nécessaires existent maintenant dans df_final_insert
-                missing_final_cols = [col for col in final_columns_db if col not in df_final_insert.columns]
-                if missing_final_cols:
-                    logger.error(
-                        f"❌ Erreur Critique: Colonnes finales {missing_final_cols} manquantes APRÈS renommage/préparation pour l'insertion dans {model.__tablename__}.")
-                    logger.debug(f"Colonnes disponibles : {df_final_insert.columns.tolist()}")
-                    return  # Arrêter si les colonnes manquent
-
-                # 4. Sélectionner UNIQUEMENT les colonnes finales dans le bon ordre
-                #    Cette étape garantit aussi qu'on n'a qu'une seule colonne 'code_postal' (celle qu'on veut)
-                df_final_insert = df_final_insert[final_columns_db]
-
-                logger.info(f"Préparé {len(df_final_insert)} enregistrements Magasins valides pour l'insertion.")
-                logger.debug(
-                    f"Colonnes finales pour insertion: {df_final_insert.columns.tolist()}")  # Log pour vérifier
-            else:
-                logger.info("Aucun enregistrement Magasin valide à insérer après validation.")
-                # Créer un DataFrame vide avec les bonnes colonnes pour éviter erreur à l'insertion
-                # S'assurer que les colonnes correspondent à final_columns_db
-                df_final_insert = pd.DataFrame(columns=['adresse', 'code_postal', 'ville', 'telephone',
-                                                        'url'])  # Utiliser final_columns_db serait mieux
-                # df_final_insert = pd.DataFrame(columns=final_columns_db) # Alternative plus robuste
-
-            # À ce stade, df_final_insert ne devrait plus avoir de colonnes dupliquées
-            # et est prêt pour l'appel à db_inserter.insert_data(df_final_insert, model.__tablename__)
-
-        # **Pour tous les autres modèles**
-        else:
-            # On suppose que df_transformed a déjà les bonnes colonnes après transform()
-            # (Vérifier la méthode transform pour les autres modèles si nécessaire)
-            df_final_insert = df_transformed
-            if df_final_insert is not None and not df_final_insert.empty:
-                 logger.info(f"Préparé {len(df_final_insert)} enregistrements {model.__name__} pour l'insertion.")
+                    logger.error(f"⚠️ Erreur filtrage SQL : {e}")
 
 
-        # --- Insertion ---
-        # Insérer seulement si df_final_insert n'est pas None et n'est pas vide
-        if df_final_insert is not None and not df_final_insert.empty:
-            db_loader.insert_data(model, df_final_insert)
-            return df_final_insert  # Retourner le DataFrame inséré
-        else:
-            logger.info(f"Aucune donnée finale à insérer pour {model.__tablename__}.")
-            return None
+# --- ÉTAPE 3 : BIG DATA (Parquet) ---
 
-    except Exception as e:
-        # Utilisation de logger.exception pour inclure la traceback
-        logger.exception(f"❌ Erreur inattendue lors du traitement complet du modèle {model.__name__}: {e}")
-        return None
+def insert_stats_climat():
+    """
+    ÉTAPE 3 : Insertion des statistiques historiques (Big Data).
+    Nouveau découpage pour l'asset Dagster 'insertion_meteo_stats'.
+    """
+    logger.info("🚀 ÉTAPE 3 : Traitement Big Data (Stats Climatiques)")
+    engine = get_engine()
+    db_loader = DatabaseLoader(engine)
+    # Appel de ta fonction de traitement Parquet
+    process_historical_stats(engine, db_loader, FILE_DIRECTORY)
 
+# --- FONCTIONS DE PEUPLEMENT (Jointures & Big Data) ---
 
 #--------TABLES DE JOINTURE --------#
 def populate_match_produits_conditions(engine, db_loader: DatabaseLoader):
@@ -346,6 +311,12 @@ def populate_match_data_meteo_conditions(engine, db_loader: DatabaseLoader, df_n
         return
 
     try:
+        # ✨ AJOUT : Vidage de la table avant recalcul
+        with engine.connect() as conn:
+            logger.info(f"   🧹 Nettoyage de la table {DataMeteoCondition.__tablename__}...")
+            conn.execute(text(f"DELETE FROM {DataMeteoCondition.__tablename__}"))
+            conn.commit()
+
         # ==============================================================================
         # 🟢 AJOUT : LOGIQUE INCRÉMENTALE (On prépare le filtre SQL)
         # ==============================================================================
@@ -366,9 +337,10 @@ def populate_match_data_meteo_conditions(engine, db_loader: DatabaseLoader, df_n
                 logger.warning("⚠️ DataFrame nouveau mais sans dates valides ? On arrête par sécurité.")
                 return
         else:
-            # Si pas de nouvelles données, on arrête tout pour ne pas créer de doublons ou tout recalculer
-            logger.info("💤 Pas de nouvelles données météo fournies. Jointure ignorée.")
-            return
+            # 💡 MODIFICATION : Au lieu de return, on passe en mode GLOBAL si pas de nouvelles données
+            # Cela permet de rafraîchir la table même si l'insertion météo a été skippée (doublons BDD)
+            logger.info("ℹ️ Pas de nouvelles données météo fournies. Passage en mode RECALCUL GLOBAL.")
+            where_clause = ""
 
         # ==============================================================================
         # 1. Lire les données météo (AVEC LE FILTRE AJOUTÉ)
@@ -451,14 +423,20 @@ def populate_match_data_meteo_conditions(engine, db_loader: DatabaseLoader, df_n
                 logger.error(f"         Erreur jointure croisée '{champ}': {e_merge}.")
                 continue
 
-
             # Filtrer les lignes où la condition est remplie
-            # Gérer les NaN potentiels dans la colonne de données météo (une comparaison avec NaN est toujours False)
+            # Gérer les NaN potentiels dans la colonne de données météo
+            val_numeric = pd.to_numeric(df_cross[col_data_meteo], errors='coerce')
+
             condition_met = (
-                    pd.to_numeric(df_cross[col_data_meteo], errors='coerce').notna() &
+                    val_numeric.notna() &
                     (df_cross[col_data_meteo] >= df_cross['seuil_min']) &
                     (df_cross[col_data_meteo] <= df_cross['seuil_max'])
             )
+
+            # 🛡️ AJOUT : Filtre pour éviter de matcher le 0.0 (ex: Neige=0 qui matche seuil [0, 10])
+            if champ in ['pop', 'pluie', 'rain', 'snow', 'vent', 'wind_speed']:
+                condition_met = condition_met & (df_cross[col_data_meteo] > 0)
+
             df_matches_champ = df_cross[condition_met]
 
             # Sélectionner uniquement les IDs
@@ -479,18 +457,19 @@ def populate_match_data_meteo_conditions(engine, db_loader: DatabaseLoader, df_n
 
         logger.info("   Préparation du DataFrame final pour l'insertion...")
         df_join = df_all_matches.rename(columns={
-            'data_meteo_id_source': 'data_meteo_id',       # Nom FK dans DataMeteoCondition
+            'data_meteo_id_source': 'data_meteo_id',  # Nom FK dans DataMeteoCondition
             'condition_meteo_id_source': 'condition_meteo_id'  # Nom FK dans DataMeteoCondition
         })
 
-        # Supprimer les doublons stricts (une même ligne météo peut matcher la même condition via des seuils différents ?)
+        # Supprimer les doublons stricts
         df_join = df_join.drop_duplicates()
         logger.info(f"      {len(df_join)} paires uniques prêtes pour l'insertion.")
 
         # 6. Insérer dans la table de jointure
         if not df_join.empty:
-             # Utiliser db_loader pour insérer, en passant le modèle DataMeteoCondition
-             db_loader.insert_data(DataMeteoCondition, df_join)
+            # Utiliser db_loader pour insérer, en passant le modèle DataMeteoCondition
+            db_loader.insert_data(DataMeteoCondition, df_join)
+            logger.info(f"   ✅ Insertion terminée avec succès.")
         else:
             logger.info("   DataFrame final vide.")
 
@@ -523,10 +502,7 @@ def process_historical_stats(engine, db_loader: DatabaseLoader, file_directory: 
     try:
         # Lecture optimisée
         logger.info(f"   Lecture du fichier Parquet...")
-
-        # Adapte ces colonnes SI elles sont différentes dans ton fichier
         cols_needed = ['AAAAMMJJ', 'CODE_DEPT', 'TM', 'RR', 'TN', 'TX']
-
         df_parquet = pd.read_parquet(parquet_path, columns=cols_needed)
 
         # Préparation (Mois)
@@ -538,24 +514,26 @@ def process_historical_stats(engine, db_loader: DatabaseLoader, file_directory: 
         # Extraction du Numéro de Semaine
         logger.info("   Transformation (Calcul des semaines)...")
         df_parquet['dt'] = pd.to_datetime(df_parquet['AAAAMMJJ'], format='%Y%m%d', errors='coerce')
-
-        # La fonction magique qui donne le numéro de semaine (1 à 53)
         df_parquet['semaine'] = df_parquet['dt'].dt.isocalendar().week.astype(int)
 
         # 2. RÈGLE D'AGRÉGATION HEBDOMADAIRE
-        # On fait la moyenne de la semaine pour chaque département
         logger.info("   Agrégation par Dept/Semaine...")
+        df_parquet['CODE_DEPT'] = df_parquet['CODE_DEPT'].astype(str).str.zfill(2)
 
         df_agg = df_parquet.groupby(['CODE_DEPT', 'semaine', 'annee']).agg({
-            'TM': 'mean',
-            'RR': 'mean',
-            'TN': 'min',
-            'TX': 'max'
+            'TM': 'mean', 'RR': 'mean', 'TN': 'min', 'TX': 'max'
         }).reset_index()
 
+        # Renommer les colonnes pour plus de clarté et correspondance avec la table stats_climat
         df_agg = df_agg.rename(columns={
             'TM': 'temp_moy_hist', 'RR': 'pluie_moy_hist',
             'TN': 'temp_min_record', 'TX': 'temp_max_record'
+        })
+
+        # Arrondir les moyennes à 2 décimales pour plus de lisibilité et alléger la taille des données
+        df_agg = df_agg.round({
+            'temp_moy_hist': 2,
+            'pluie_moy_hist': 2
         })
 
         # 5. MAPPING GEOGRAPHIQUE
@@ -566,7 +544,7 @@ def process_historical_stats(engine, db_loader: DatabaseLoader, file_directory: 
             logger.warning("   Aucune ville en base. Impossible de lier les stats.")
             return
 
-        # Calcul du département depuis le code postal (2 premiers caractères)
+        df_villes = df_villes.drop_duplicates(subset=['code_postal'])
         df_villes['CODE_DEPT'] = df_villes['code_postal'].astype(str).str.zfill(5).str[:2]
 
         logger.info("   Jointure Stats -> Villes...")
@@ -576,177 +554,58 @@ def process_historical_stats(engine, db_loader: DatabaseLoader, file_directory: 
         cols_finales = ['code_postal', 'semaine', 'annee', 'temp_moy_hist', 'pluie_moy_hist', 'temp_min_record',
                         'temp_max_record']
         df_to_insert = df_final[cols_finales].copy()
-
-        # On évite les doublons code_postal/mois
         df_to_insert = df_to_insert.drop_duplicates(subset=['code_postal', 'semaine', 'annee'])
 
-        logger.info(f"   Insertion de {len(df_to_insert)} lignes de stats dans StatsClimat...")
-        db_loader.insert_data(StatsClimat, df_to_insert)
+        # --- NETTOYAGE ET INSERTION PAR BLOCS AVEC COMMITS FORCÉS ---
+        from sqlalchemy import text
+
+        # 1. Vidage de la table
+        with engine.connect() as connection:
+            logger.info("   🧹 Vidage de la table stats_climat (TRUNCATE)...")
+            connection.execute(text("TRUNCATE TABLE stats_climat"))
+            connection.commit()
+
+        # 2. Insertion massive découpée manuellement pour forcer Azure à valider les données au fur et à mesure
+        chunk_size = 100000
+        total_rows = len(df_to_insert)
+        logger.info(f"   🚀 Insertion de {total_rows:,} lignes par blocs de {chunk_size}...")
+
+        for i in range(0, total_rows, chunk_size):
+            chunk = df_to_insert.iloc[i: i + chunk_size]
+
+            # On insère le bloc sans method='multi' pour SQL Server
+            chunk.to_sql(
+                'stats_climat',
+                engine,
+                if_exists='append',
+                index=False
+            )
+
+            current_progress = min(i + chunk_size, total_rows)
+            logger.info(f"   ✅ Progrès : {current_progress:,} / {total_rows:,} lignes validées en base.")
+
+        logger.info("   ✅ Insertion Big Data terminée avec succès !")
 
     except Exception as e:
         logger.exception(f"❌ Erreur lors du traitement Big Data : {e}")
 
     logger.info("--- Fin Traitement Big Data ---")
 
-
-def get_latest_file_by_suffix(directory, suffix):
-    """
-    Cherche dans 'directory' le fichier le plus récent (alphabétiquement)
-    qui se termine par 'suffix'.
-    Ex: suffix='data_meteo.csv' -> Trouvera '2025-08-07_data_meteo.csv'
-    """
-    # Pattern de recherche : n'importe quoi (*) + le suffixe
-    pattern = os.path.join(directory, f"*{suffix}")
-
-    # Récupère tous les fichiers qui correspondent
-    files = glob.glob(pattern)
-
-    if not files:
-        return None
-
-    # L'ASTUCE : max() sur des dates YYYY-MM-DD prend forcément la plus récente !
-    # '2025-08-07' > '2023-08-23'
-    latest_file = max(files)
-
-    return latest_file
-
-
 def main():
-    """Fonction principale."""
-    logger.info("🚀 Démarrage du script d'insertion.")
-
-    # 1. Connexion DB
+    """Fonction principale pour exécuter tout le pipeline d'un coup."""
+    logger.info("🏁 Démarrage du Workflow d'insertion complet.")
     engine = get_engine()
-    if engine is None:
-        logger.critical("❌ Impossible d'obtenir le moteur SQLAlchemy. Arrêt.")
-        return
+    if engine is None: return
 
     db_loader = DatabaseLoader(engine)
-
-    # 2. CRÉATION DES TABLES (Toujours en premier !)
-    logger.info("🛠️ Vérification/Création des tables...")
     db_loader.create_tables()
 
-    print(f"📂 Répertoire source : {FILE_DIRECTORY}")
+    # Orchestration des briques factorisées
+    insert_referentiels() # insertion des référentiels (villes, magasins, catégories), avec deletions préalable des données déjà présentes pour éviter les doublons
+    #insert_meteo_data() # insertion incrémentale de la météo du jour, avec deletions préalable des données météo déjà présentes pour éviter les doublons
+    #insert_stats_climat() # fonction insertion big data des historiques météo, avec deletions préalable des données déjà présentes pour éviter les doublons
 
-    # 3. LISTE ORDONNÉE (Crucial pour les Foreign Keys)
-    # On ne boucle pas directement sur le dictionnaire car l'ordre n'est pas garanti.
-    # On définit l'ordre manuellement ici :
-
-    PROCESSING_ORDER = [
-        Ville,  # D'abord les villes (car référencées par Magasins et DataMeteo)
-        Magasins,  # Ensuite les magasins
-        ConditionsMeteo,  # Les référentiels conditions
-        CatProduits,  # Les référentiels produits
-        DataMeteo  # Enfin la météo (la plus grosse table)
-    ]
-    # CRÉATION DU DICTIONNAIRE DE STOCKAGE pour stocker les données fraîches (utile pour les jointures)
-    donnees_fraiches = {}
-
-    # 4. BOUCLE DE TRAITEMENT
-    for model in PROCESSING_ORDER:
-
-        # On récupère le suffixe associé au modèle depuis le config
-        file_suffix = MODEL_TO_FILE.get(model)
-
-        if not file_suffix:
-            logger.warning(f"⚠️ Pas de fichier configuré pour {model.__name__}. On passe.")
-            continue
-
-        # A. On cherche le fichier LE PLUS RÉCENT
-        file_path = get_latest_file_by_suffix(FILE_DIRECTORY, file_suffix)
-
-        if file_path:
-            filename = os.path.basename(file_path)
-            logger.info(f"🚀 Traitement de : {filename} (pour la table {model.__tablename__})")
-
-            # B. Chargement
-            loader = DataframeLoader(file_path)
-
-            # C. Transformation (nettoyage du DataFrame provenant du CSV)
-            df_transformed = loader.transform(model, db_loader=db_loader)
-            if df_transformed is None:
-                continue  # On passe au suivant si échec
-
-            # =========================================================
-            # 🛡️ LOGIQUE SPÉCIALE : FILTRAGE BDD (Incrémental)
-            # On le fait ICI, juste avant l'insertion
-            # =========================================================
-            df_final_insert = df_transformed  # Par défaut, on insère tout
-
-            if model == DataMeteo:
-                logger.info("   🛡️ Vérification des doublons en base (Mode Incrémental)...")
-                # On ne garde que ce qui n'est PAS encore en base
-                if not df_transformed.empty:
-                    key_cols = ['code_postal', 'date', 'request_date']
-                    dates_csv = df_transformed['date'].astype(str).unique()
-
-                    if len(dates_csv) > 0:
-                        dates_sql = "', '".join(dates_csv)
-                        try:
-                            # On demande à la base ce qu'elle a déjà pour ces dates
-                            q = f"SELECT code_postal, date, request_date FROM DataMeteo WHERE date IN ('{dates_sql}')"
-                            df_bdd = pd.read_sql(q, engine)
-
-                            if not df_bdd.empty:
-                                # Conversion date pour comparaison sûre
-                                for c in ['date', 'request_date']:
-                                    df_transformed[c] = pd.to_datetime(df_transformed[c])
-                                    df_bdd[c] = pd.to_datetime(df_bdd[c])
-
-                                # Soustraction : (CSV) - (BDD)
-                                df_merge = pd.merge(df_transformed, df_bdd, on=key_cols, how='left', indicator=True)
-                                df_final_insert = df_merge[df_merge['_merge'] == 'left_only'].drop(columns=['_merge'])
-
-                                nb_skip = len(df_transformed) - len(df_final_insert)
-                                if nb_skip > 0: logger.info(f"   ⏭️ {nb_skip} doublons BDD ignorés.")
-                        except Exception as e:
-                            logger.warning(f"⚠️ Erreur filtre BDD ({e}). On insère tout par précaution.")
-
-
-#            # D. Insertion
-#            if df_transformed is not None:
-#                # Optionnel : Si tu veux vider Magasins avant (Attention aux FK !)
-#                # if model == Magasins: db_loader.truncate_table(model)
-#
-#                db_loader.insert_data(model, df_transformed)
-#        else:
-#            logger.warning(f"⚠️  Aucun fichier trouvé finissant par '{file_suffix}' pour {model.__name__}")
-
-            # insertion new
-            if df_final_insert is not None and not df_final_insert.empty:
-                # Optionnel : Vider la table avant (seulement pour Magasins/Villes si besoin)
-                # if model == Magasins: db_loader.truncate_table(model)
-
-                db_loader.insert_data(model, df_final_insert)
-
-                # ✅ STOCKAGE : On garde les données insérées pour la jointure
-                donnees_fraiches[model.__name__] = df_final_insert
-            else:
-                logger.info(f"   🏁 Rien de nouveau à insérer pour {model.__tablename__}.")
-
-        else:
-            logger.warning(f"⚠️  Aucun fichier trouvé pour {model.__name__}")
-
-    # --- 5. PEUPLEMENT DES TABLES DE JOINTURE ---
-    logger.info("--- 🔗 Début Peuplement des Tables de Jointure ---")
-
-    # Table de liaison Produits <-> Conditions
-    populate_match_produits_conditions(engine, db_loader)
-
-    # Table de liaison Météo <-> Conditions (Le taggage météo)
-    #populate_match_data_meteo_conditions(engine, db_loader)
-    df_new_meteo = donnees_fraiches.get('DataMeteo')
-    populate_match_data_meteo_conditions(engine, db_loader, df_new_meteo=df_new_meteo)
-
-
-    logger.info("--- Fin Peuplement des Tables de Jointure ---")
-
-    # --- 6. STATISTIQUES HISTORIQUES (BIG DATA) ---
-    # Traitement du fichier Parquet séparé
-    process_historical_stats(engine, db_loader, FILE_DIRECTORY)
-
-    logger.info("✅ Fin du script d'insertion avec succès.")
+    logger.info("✅ Pipeline terminé avec succès.")
 
 if __name__ == "__main__":
     main()

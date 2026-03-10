@@ -7,7 +7,11 @@ from scrapmag_todb.scraper.main import main_magasins as run_scraping_magasins
 from get_insee_contours.main import main as run_insee
 from datalake_save import save_to_datalake # fonction de sauvegarde sur le Data Lake
 from script_big_data.get_parquet_meteo import main as run_meteo_histo # fonction pour générer le fichier parquet météo
-from database.main import main as run_bdd # fonction pour remplir la base de données avec les données collectées
+from database.main import insert_referentiels as db_insert_referentiels
+from database.main import insert_meteo_data as db_insert_data_meteo
+from database.main import insert_stats_climat as db_insert_stats_climat # fonction pour remplir la base de données avec les données collectées
+from database.db_connection import get_engine # fonction pour se connecter à la base de données
+from sqlalchemy import text  # pour exécuter des requêtes SQL brutes avec SQLAlchemy
 
 # imports propres à dagster
 from dotenv import load_dotenv  # Importer la fonction pour charger les variables d'environnement depuis le fichier .env
@@ -312,20 +316,48 @@ def meteo_parquet_to_datalake(context, meteo_parquet_file):
     auto_materialize_policy=AutoMaterializePolicy.eager()
 )
 @alert_on_failure
-def insertion_bdd(context,
-                  insee_raw_file,
-                  magasins_raw_files,
-                  meteo_raw_file,
-                  category_raw_file,
-                  meteo_parquet_file):
+def insertion_referentiels(context, category_raw_file, magasins_raw_files, insee_raw_file):
     """
-    Insertion des fichiers locaux en bdd.
+    Insertion des données collectées dans la base de données.
+    Cette fonction peut être divisée en plusieurs assets si tu veux plus de granularité.
     """
-    context.log.info("Tous les fichiers locaux ont été récupérés, lancement de l'insertion.")
-    # Exécuter le script de d'ingestion qui traite et insère les données dans la BDD
-    run_bdd()
+    context.log.info("Début de l'insertion des données des référentiels dans la base de données...")
+    db_insert_referentiels()
+    context.log.info("✅ Insertion des données dans la base de données terminée avec succès.")
 
-# Définition d'un job Dagster pour exécuter les assets
+@asset(
+    group_name="insertion_bdd",
+    deps=[insertion_referentiels],
+    auto_materialize_policy=AutoMaterializePolicy.eager()
+)
+@alert_on_failure
+def insertion_data_meteo(context, meteo_raw_file):
+    """
+    Insertion des données collectées dans la base de données.
+    Cette fonction peut être divisée en plusieurs assets si tu veux plus de granularité.
+    """
+    context.log.info("Début de l'insertion des données météo quotidiennes dans la base de données...")
+    db_insert_data_meteo()
+    context.log.info("✅ Insertion des données dans la base de données terminée avec succès.")
+
+@asset(
+    group_name="insertion_bdd",
+    deps=[insertion_referentiels], # Ta dépendance est ici
+    auto_materialize_policy=AutoMaterializePolicy.eager()
+)
+@alert_on_failure
+def asset_stats_climat(context, meteo_parquet_file):
+    """
+    Asset Dagster qui orchestre l'insertion des stats.
+    """
+    context.log.info("Début de l'insertion des données historiques météo...")
+
+    # 2. Appelle la fonction SQL (l'alias) et non l'asset lui-même !
+    db_insert_stats_climat()
+
+    context.log.info("✅ Insertion terminée avec succès.")
+
+# Définition d'un job Dagster pour exécuter les assets des fichiers locaux
 all_local_files_job = define_asset_job(
     name = "all_local_files_job",
     selection = AssetSelection.groups("local_files"),
@@ -352,6 +384,12 @@ cron_local_files = ScheduleDefinition(
     execution_timezone="Europe/Paris"  # Fuseau horaire pour l'exécution
 )
 
+api_daily_refresh_schedule = ScheduleDefinition(
+    name="daily_api_deployment_schedule",
+    target=AssetSelection.groups("insertion_bdd", "azure_refresh"),
+    cron_schedule="30 5 * * *", # Tous les jours à 05h30
+    execution_timezone="Europe/Paris",
+)
 """
 # Définition d'un schedule pour transférer les fichiers vers le Data Lake, seulement si des fichiers ont été collectés
 cron_datalake_files = ScheduleDefinition(
@@ -366,6 +404,55 @@ cron_datalake_files = ScheduleDefinition(
 @sensor(job=all_datalake_files_job, minimum_interval_seconds=60*60*24)  # Vérifier toutes les 24 heures
 
 """
+
+
+@asset(
+    group_name="validation_bdd",
+    # On s'assure que toutes les insertions sont FINIES
+    deps=[asset_stats_climat, insertion_data_meteo, insertion_referentiels]
+)
+def validate_database_content(context):
+    """
+    Vérifie que les tables critiques ne sont pas vides avant le déploiement.
+    """
+    tables_to_check = ["cat_produits", "conditions_meteo", "data_meteo", "data_meteo_condition",
+                       "produit_condition_meteo", "stats_climat", "villes", "magasins"]  # Liste des tables à vérifier
+    engine = get_engine()  # Récupère ton moteur SQLAlchemy
+
+    errors = []
+
+    # On utilise un bloc 'with' pour que la connexion se ferme TOUTE SEULE à la fin
+    with engine.connect() as conn:
+        for table in tables_to_check:
+            try:
+                # On utilise text() pour protéger la requête
+                result = conn.execute(text(f"SELECT COUNT(*) FROM {table}"))
+                count = result.scalar()  # Récupère directement le premier chiffre
+
+                if count == 0:
+                    errors.append(table)
+                else:
+                    context.log.info(f"✅ Table {table} : {count} lignes détectées.")
+            except Exception as e:
+                context.log.error(f"❌ Erreur lors du check de la table {table}: {e}")
+                errors.append(f"{table} (Erreur SQL)")
+
+    if errors:
+        error_msg = f"❌ ALERTE : Données manquantes ou erreurs sur : {', '.join(errors)}"
+        context.log.error(error_msg)
+        raise Exception(error_msg)  # Bloque le déploiement Azure
+
+    context.log.info("🚀 Validation réussie. Feu vert pour Azure.")
+
+
+import os
+import random
+import string
+import subprocess
+import time
+import requests
+import json
+from dagster import asset, AssetExecutionContext, Definitions, multiprocess_executor
 
 # --- CONFIGURATION (Chargée depuis .env) ---
 # Azure
@@ -384,36 +471,57 @@ DB_NAME = os.getenv("DB_NAME")
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 API_KEY = os.getenv("API_KEY")
+nom_conteneur = os.getenv("nom_conteneur")
+
+
+def generate_unique_suffix():
+    # 1. Génération d'un nom unique pour éviter les conflits "Zombie"
+    # On ajoute 4 lettres aléatoires à la fin (ex: catmeteo2-a7b2)
+    suffix = ''.join(random.choices(string.ascii_lowercase + string.digits, k=4))
+    unique_suffix = f"{suffix}"
+    return unique_suffix
 
 # fonction pour déployer le conteneur de l'API sur Azure
-@asset(group_name="azure_deploy")
-def deploy_azure_container(context: AssetExecutionContext) -> str:
+@asset(
+    group_name="azure_deploy",
+    # On attend que la météo du jour ET l'historique soient en BDD avant de déployer l'API
+    deps=["validate_database_content"]
+)
+def deploy_azure_container(context: AssetExecutionContext):
     """
     Étape 5 : Crée ou met à jour le conteneur Azure via 'az container create'.
-    Retourne le FQDN (l'adresse web) du conteneur.
+    Retourne un tuple (URL, Nom unique) pour l'asset de santé.
     """
     context.log.info(f"🚀 Déploiement du conteneur '{AZ_CONTAINER_NAME}' depuis l'image '{FULL_IMAGE_NAME}'...")
 
     # NOTE IMPORTANTE SUR 'AZ LOGIN' :
     # Si ce script tourne en local, on suppose que tu as déjà fait 'az login' dans ton terminal.
-    # Si c'est sur un serveur CI/CD, il faudrait ajouter une étape d'auth par Service Principal.
 
-    # Construction de la commande 'az container create'
-    # L'utilisation d'une liste [] protège tes mots de passe avec des '$' (pas besoin de single quotes manuelles)
-
-    # 1. Génération d'un nom unique pour éviter les conflits "Zombie"
-    # On ajoute 4 lettres aléatoires à la fin (ex: catmeteo2-a7b2)
-    suffix = ''.join(random.choices(string.ascii_lowercase + string.digits, k=4))
+    suffix = generate_unique_suffix()
     unique_container_name = f"{AZ_CONTAINER_NAME}-{suffix}"
     unique_dns_label = f"{DNS_LABEL}-{suffix}"  # Le DNS doit aussi être unique
-    context.log.info(f"🆕 Nom unique généré pour ce déploiement : {unique_container_name}")
-
+    context.log.info(
+        f"Nom du conteneur : {unique_container_name}\n"
+        f"Nom DNS : {unique_dns_label}")
 
     # 1. On récupère et on NETTOIE les variables (on enlève les guillemets éventuels)
     def clean(val):
         return val.strip().strip("'").strip('"') if val else ""
 
-    # Variables standards (visibles dans le portail Azure)
+    # --- CORRECTION ICI : On utilise des listes simples, pas de json.dumps ---
+    env_vars_list = [
+        f"DB_HOST={clean(DB_HOST)}",
+        f"DB_NAME={clean(DB_NAME)}",
+        f"DB_USER={clean(DB_USER)}",
+        "DB_DRIVER=ODBC Driver 17 for SQL Server",
+        "DB_PORT=1433"
+    ]
+
+    secure_env_vars_list = [
+        f"DB_PASSWORD={clean(DB_PASSWORD)}",
+        f"API_KEY={clean(API_KEY)}"
+    ]
+
     # 3. Construction de la commande de base
     cmd = [
         "az", "container", "create",
@@ -421,45 +529,25 @@ def deploy_azure_container(context: AssetExecutionContext) -> str:
         "--name", unique_container_name,
         "--image", FULL_IMAGE_NAME,
         "--cpu", "1",
-        "--memory", "2",  # Si ça plante encore, essayez "2.0"
+        "--memory", "2",
         "--registry-login-server", "index.docker.io",
         "--registry-username", clean(DOCKER_USER),
         "--registry-password", clean(DOCKER_PASSWORD),
         "--dns-name-label", unique_dns_label,
         "--ports", "8000",
-        "--os-type", "Linux"
+        "--os-type", "Linux",
+        "--environment-variables"
     ]
 
-    # 4. Ajout des variables standards (--environment-variables)
-    # Azure attend : KEY=VALUE KEY2=VALUE
-    # On passe chaque paire comme un élément distinct de la liste.
-    cmd.append("--environment-variables")
+    # On ajoute chaque variable d'environnement à la liste cmd
+    cmd.extend(env_vars_list)
 
-    # Notez l'absence de guillemets autour de la valeur, même pour le Driver avec espaces !
-    cmd.append(f"DB_HOST={clean(DB_HOST)}")
-    cmd.append(f"DB_NAME={clean(DB_NAME)}")
-    cmd.append(f"DB_USER={clean(DB_USER)}")
-    cmd.append(f"DB_DRIVER=ODBC Driver 17 for SQL Server")  # Python va gérer les espaces ici
-    cmd.append(f"DB_PORT=1433")
-
-    # 5. Ajout des variables sécurisées (--secure-environment-variables)
-    # C'est vital pour les mots de passe avec des caractères spéciaux
+    # On ajoute les variables sécurisées
     cmd.append("--secure-environment-variables")
-    cmd.append(f"DB_PASSWORD={clean(DB_PASSWORD)}")
-    cmd.append(f"API_KEY={clean(API_KEY)}")
+    cmd.extend(secure_env_vars_list)
 
-    # Log de la commande (en masquant les secrets) pour débugger
-    debug_cmd = cmd.copy()
-    try:
-        # On masque grossièrement pour les logs
-        idx_pass = debug_cmd.index("--registry-password")
-        debug_cmd[idx_pass + 1] = "*****"
-        idx_secure = debug_cmd.index("--secure-environment-variables")
-        debug_cmd[idx_secure + 1] = "DB_PASSWORD=*****"
-        debug_cmd[idx_secure + 2] = "API_KEY=*****"
-        context.log.info(f"Commande exécutée : {' '.join(debug_cmd)}")
-    except:
-        pass
+    # Log de la commande (en masquant les secrets)
+    context.log.info(f"📦 Tentative de création du conteneur {unique_container_name}...")
 
     # 6. Exécution
     try:
@@ -469,44 +557,41 @@ def deploy_azure_container(context: AssetExecutionContext) -> str:
 
     except subprocess.CalledProcessError as e:
         context.log.error("❌ ERREUR FATALE AZURE CLI")
-        context.log.error(f"STDOUT: {e.stdout}")
         context.log.error(f"STDERR: {e.stderr}")  # C'est ici que la vraie erreur sera
         raise e
 
     # 7. Récupération du FQDN (adresse web) du conteneur
     context.log.info("🔍 Récupération de l'adresse FQDN...")
     result_fqdn = subprocess.run(
-        [
-            "az", "container", "show",
-            "--resource-group", AZ_RESOURCE_GROUP,
-            "--name", unique_container_name,
-            "--query", "ipAddress.fqdn",
-            "--output", "tsv"
-        ],
-        capture_output=True,
-        text=True,
-        check=True
+        ["az", "container", "show", "-g", AZ_RESOURCE_GROUP, "-n", unique_container_name, "--query", "ipAddress.fqdn",
+         "-o", "tsv"],
+        capture_output=True, text=True, check=True
     )
 
     fqdn = result_fqdn.stdout.strip()
-    api_url = f"http://{fqdn}:8000"
+    api_url = f"http://{fqdn}:8000"  # J'ai corrigé le f-string ici pour la clarté
 
     context.log.info(f"🌐 Adresse récupérée : {api_url}")
-    return api_url
+
+    # ON RETOURNE UN DICTIONNAIRE pour que verify_api_health reçoive les deux infos
+    return {"api_url": api_url, "container_name": unique_container_name}
 
 
 # fonction pour vérifier que l'API déployée répond bien
 @asset(group_name="azure_deploy")
-def verify_api_health(context: AssetExecutionContext, deploy_azure_container: str):
+def verify_api_health(context: AssetExecutionContext, deploy_azure_container: dict):
     """
     Étape 7 : Vérifie que l'API répond bien via un appel HTTP (équivalent du curl).
-    Prend en entrée l'URL retournée par l'asset précédent.
+    Prend en entrée le dictionnaire retourné par l'asset précédent.
     """
-    url_docs = f"{deploy_azure_container}/docs"  # On teste la page Swagger/Docs
+    api_url = deploy_azure_container["api_url"]
+    unique_container_name = deploy_azure_container["container_name"]
+
+    url_docs = f"{api_url}/docs"  # On teste la page Swagger/Docs
     context.log.info(f"🩺 Vérification de la santé de l'API sur : {url_docs}")
 
     # On fait une petite boucle de retry car le conteneur peut mettre 30-60s à démarrer
-    max_retries = 5
+    max_retries = 10
     wait_seconds = 10
 
     for i in range(max_retries):
@@ -525,6 +610,52 @@ def verify_api_health(context: AssetExecutionContext, deploy_azure_container: st
 
     raise Exception("❌ L'API n'a pas répondu correctement après plusieurs tentatives.")
 
+@asset(
+    group_name="azure_deploy",
+    deps=["validate_database_content"]  # Assure-toi que le nom correspond à ton asset de validation
+)
+def refresh_api_azure(context):
+    # 1. Utilise ton nom de conteneur FIXE (défini dans les variables globales)
+    # On ne veut plus de suffixe aléatoire ici car on veut garder la MEME instance
+
+    container_name = deploy_azure_container["container_name"]  # Récupère le nom du conteneur créé précédemment
+    if not container_name:
+        container_name=nom_conteneur  # fallback au nom fixe si jamais le précédent n'est pas disponible
+    context.log.info(f"🔄 Redémarrage du conteneur '{container_name}'...")
+
+    try:
+        # 2. On tente un RESTART (plus rapide qu'un create)
+        subprocess.run(
+            ["az", "container", "restart", "--name", container_name, "--resource-group", AZ_RESOURCE_GROUP],
+            check=True, capture_output=True, text=True
+        )
+        context.log.info("✅ Signal de redémarrage envoyé.")
+
+    except subprocess.CalledProcessError as e:
+        context.log.error(f"❌ Échec du redémarrage : {e.stderr}")
+        # Optionnel : Si le conteneur n'existe pas, on pourrait appeler l'ancien asset de création ici
+        raise e
+
+    # 3. Récupération du FQDN (qui ne devrait pas avoir changé)
+    result_fqdn = subprocess.run(
+        [
+            "az", "container", "show",
+            "--resource-group", AZ_RESOURCE_GROUP,
+            "--name", container_name,
+            "--query", "ipAddress.fqdn",
+            "--output", "tsv"
+        ],
+        capture_output=True, text=True, check=True
+    )
+
+    fqdn = result_fqdn.stdout.strip()
+    api_url = f"http://{fqdn}:8000"
+
+    context.log.info(f"🌐 API disponible à l'adresse : {api_url}")
+    return api_url
+
+
+
 # ici on déclare les assets Dagster qu'on souhaite utiliser dans le projet
 defs = Definitions(
     assets=[
@@ -540,9 +671,13 @@ defs = Definitions(
         category_to_datalake,
         meteo_parquet_file,
         meteo_parquet_to_datalake,
-        insertion_bdd,
+        insertion_referentiels,
+        insertion_data_meteo,
+        asset_stats_climat,
+        refresh_api_azure,
         deploy_azure_container,
-        verify_api_health
+        verify_api_health,
+        validate_database_content,
     ],
     jobs = [all_local_files_job],  # Ajouter les jobs définis
     schedules = [cron_local_files],  # Ajouter les schedules définis

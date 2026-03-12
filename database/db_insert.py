@@ -154,13 +154,16 @@ class DataframeLoader:
                 logger.info(f"Début transformation pour {model.__tablename__}...")  # Ajout log
                 colonnes_attendues = ['adresse', 'code_postal', 'ville', 'telephone', 'url']
                 if not all(col in df.columns for col in colonnes_attendues):
-                    # ... (gestion erreur colonnes manquantes) ...
+                    missing = [col for col in colonnes_attendues if col not in df.columns]
+                    logger.error(f"Colonnes manquantes dans le DataFrame Magasins : {missing}")
+                    # Optionnel : lever une exception si c'est bloquant
+                    # raise ValueError(f"Fichier source incomplet. Manquant : {missing}")
                     return None
 
                 # 1. Conversion initiale du Code Postal
                 df['code_postal'] = pd.to_numeric(df['code_postal'], errors='coerce').astype('Int64')
 
-                # 2. **** AJOUT ICI : Application du Mapping ****
+                # 2. Application du Mapping ****
                 logger.info("Application du mapping des codes postaux...")  # Ajout log
                 df['code_postal_corrige'] = df['code_postal'].apply(
                     lambda cp: CODE_POSTAL_MAPPING.get(cp, cp) if pd.notna(cp) else cp

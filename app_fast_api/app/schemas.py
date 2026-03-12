@@ -71,3 +71,20 @@ class MagMeteoCatProduitsHisto(BaseModel):
 
     class Config:
         from_attributes = True
+
+class VilleMeteoCatProduitsHisto(BaseModel):
+    ville: str | None
+    code_postal: int | None
+    date: datetime | None  # Tu renvoies une date, il faut la déclarer
+    meteo_temp: float | None
+
+    # Ici on met les noms EXACTS qui sortent de ton CRUD
+    meteo_condition: str | None
+    meteo_analyse: str | None  # Le nouveau champ "Plus chaud", etc.
+    ecart_normale: float | None  # Le nouveau calcul
+
+    produit_categorie: str | None
+    produit_suggestion: str | None
+
+    class Config:
+        from_attributes = True

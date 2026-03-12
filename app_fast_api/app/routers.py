@@ -1,9 +1,9 @@
 # routers.py pour définir les routes de l'API
-from schemas import DataMeteoMagasins, VilleMeteoCatProduits, DataMeteoVille, MagMeteoCatProduits, MagHistoMeteo, MagMeteoCatProduitsHisto
+from schemas import DataMeteoMagasins, VilleMeteoCatProduits, DataMeteoVille, MagMeteoCatProduits, MagHistoMeteo, MagMeteoCatProduitsHisto, VilleMeteoCatProduitsHisto
 # Importe les schémas Pydantic pour la validation des données
 
 from database_app import get_db # Importe la dépendance de session BDD
-from crud import get_ville_meteo_from_db_orm, get_mag_meteo_from_db_orm, get_ville_catproduit_from_db_orm, get_mag_catproduit_from_db_orm, get_mag_produit_and_stats_from_db, get_meteo_stats_comparison# Importe la fonction CRUD pour récupérer les données
+from crud import get_ville_produit_and_stats_from_db, get_ville_meteo_from_db_orm, get_mag_meteo_from_db_orm, get_ville_catproduit_from_db_orm, get_mag_catproduit_from_db_orm, get_mag_produit_and_stats_from_db, get_meteo_stats_comparison# Importe la fonction CRUD pour récupérer les données
 from auth import check_api_key # Importe la fonction de vérification du secret API
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -164,9 +164,9 @@ async def read_meteo_analyse(code_postal: int, db: Session = Depends(get_db)):
             )
 async def read_marketing_context(code_postal: int, db: Session = Depends(get_db)):
     """
-    Retourne la météo de la ville du magasin, sa comparaison à la normale hebdo de l'histo (plus chaud/ plus froid)
-    et les produits à mettre en avant pour ce magasin.
-    Renseignez le code postal d'un magasin existant, exemple 59810 pour le magasin de Lesquin
+    Retourne la météo de la ville sélectionnée, sa comparaison à la normale hebdo de l'histo (plus chaud/ plus froid)
+    et les produits à mettre en avant pour cette ville.
+    Renseignez le code postal d'une ville existante, exemple 59000 pour la ville de Lille
     """
     try:
         # 1. On appelle la fonction "Totale" du CRUD

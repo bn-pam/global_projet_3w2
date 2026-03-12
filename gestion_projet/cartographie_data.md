@@ -434,6 +434,7 @@ flowchart TD
         S3("🌐 Référentiel Magasins<br>(Scraping)"):::source
         S4("📄 Fichier Villes<br>(CSV)"):::source
         S5("📄 Historique Météo<br>(Archives)"):::source
+        S6("📄 Conditions Météo<br>(Archives)"):::source
     end
 
     %% ZONE 2 : LA COLONNE VERTÉBRALE (ETL -> STOCKAGE -> API)
@@ -464,7 +465,7 @@ flowchart TD
     %% --- LIENS ---
     
     %% Sources vers Script
-    S1 & S2 & S3 & S4 & S5 --> Script
+    S1 & S2 & S3 & S4 & S5 & S6 --> Script
 
     %% ETL Loop
     Script <--> Rules
@@ -479,4 +480,123 @@ flowchart TD
     API_INT --> WEB
     API_INT --> MAGASIN
 
+```
+
+
+```mermaid
+
+flowchart TD
+    %% STYLES
+    classDef source fill:#e1f5fe,stroke:#01579b,stroke-width:2px,color:black;
+    classDef process fill:#fff9c4,stroke:#fbc02d,stroke-width:2px,color:black;
+    classDef storage fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:black;
+    classDef output fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px,color:black;
+
+    %% ZONE 1 : TOUTES LES SOURCES BRUTES
+    subgraph SOURCES ["SOURCES DE DONNÉES (INPUTS)"]
+        direction TB
+        S1("☁️ Prévisions OpenWeather"):::source
+        S3("🌐 Référentiel Magasins"):::source
+        S4("📄 Fichier Villes (CSV)"):::source
+        S5("🌀 Historique Météo"):::source
+        
+        %% Tes deux fichiers de base
+        S2("🗄️ Catégories Produits 
+        Leroy Merlin<br><i>(1 Cat Produit <> 1 Condition)</i>"):::source
+        S6("📄 Conditions Météo<br><i>(Définition des Seuils)</i>"):::source
+    end
+
+    %% ZONE 2 : TRAITEMENT & LOGIQUE
+    subgraph CORE ["PLATEFORME DATA"]
+        direction TB
+        
+        subgraph ETL_ZONE ["TRAITEMENT ETL"]
+            Script("⚙️ Script Python"):::process
+            Rules{{"<b>Règles Métier</b> :<br/>Croisement des Produits<br/>selon les Seuils Météo"}}:::process
+        end
+
+        DB[("🗄️ Base PostgreSQL<br/>(Recommandations générées)")]:::storage
+        API_INT("🔌 API REST (FastAPI)"):::output
+    end
+
+    %% ZONE 3 : CONSOMMATEURS
+    subgraph USAGE ["CONSOMMATEURS"]
+        direction TB
+        WEB("🌐 Site Web"):::output
+        MAGASIN("🏪 Magasins"):::output
+    end
+
+    %% --- LIENS ---
+    
+    %% Toutes les sources alimentent le script
+    S1 & S2 & S3 & S4 & S5 & S6 --> Script
+
+    %% Le script applique la logique de croisement
+    Script <--> Rules
+
+    %% Flux vers stockage et sortie
+    Script --> DB
+    DB --> API_INT
+    API_INT --> WEB
+    API_INT --> MAGASIN
+```
+
+```mermaid
+flowchart TD
+    %% STYLES DES BLOCS INDIVIDUELS
+    classDef source fill:#ffff,stroke:#01579b,stroke-width:2px,color:black;
+    classDef process fill:#fff9c4,stroke:#fbc02d,stroke-width:2px,color:black;
+    classDef storage fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:black;
+    classDef output fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px,color:black;
+
+    %% ZONE 1 : SOURCES
+    subgraph SOURCES ["1. SOURCES DE DONNÉES"]
+        direction TB
+        S1("☁️ API Météo OpenWeather"):::source
+        S2("🗄️ BDD Catégories Produits Leroy Merlin"):::source
+        S3("🌐 Site Web Magasins"):::source
+        S4("📄 CSV Référentiel Villes"):::source
+        S5("🌀 Historique Météo"):::source
+        S6("📄 CSV Seuils Météo"):::source
+    end
+
+    %% ZONE 2 : DATA PLATEFORME
+    subgraph PLATFORM ["2. PLATEFORME DATA CENTRALE"]
+        direction TB
+        
+        subgraph INGEST ["Collecte & Stockage"]
+            ORCHESTRATEUR["⏱️ Orchestrateur Dagster"]:::process
+            LAKE["Azure Data Lake / Stockage Fichiers"]:::storage
+        end
+
+        subgraph PROCESS_ZONE ["Moteur de Traitement"]
+            ENGINE["⚙️ Script Python ETL & Matching"]:::process
+            DB[("🗄️ Base de Données Métier")]:::storage
+        end
+    end
+
+    %% ZONE 3 : EXPOSITION
+    subgraph EXPO ["3. UTILISATION & EXPOSITION"]
+        direction TB
+        API("🔌 API REST Recommandation"):::output
+        WEB("🖥️ Site E-Commerce"):::output
+        MAGASIN("Magasin"):::output
+    end
+
+    %% --- RELATIONS ---
+    S1 & S2 & S3 & S4 & S5 & S6 --> ORCHESTRATEUR
+    ORCHESTRATEUR --> LAKE
+    LAKE --> ENGINE
+    ENGINE --> DB
+
+    DB --> API
+    API --> WEB
+    API --> MAGASIN
+
+    %% --- STYLES DES CADRES (GRIS UNI) ---
+    style SOURCES fill:none,stroke:#999,stroke-width:1.5px
+    style PLATFORM fill:none,stroke:#999,stroke-width:1.5px
+    style EXPO fill:none,stroke:#999,stroke-width:1.5px
+    style INGEST fill:none,stroke:#ccc,stroke-width:1px
+    style PROCESS_ZONE fill:none,stroke:#ccc,stroke-width:1px
 ```

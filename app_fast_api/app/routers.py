@@ -164,9 +164,9 @@ async def read_meteo_analyse(code_postal: int, db: Session = Depends(get_db)):
             )
 async def read_marketing_context(code_postal: int, db: Session = Depends(get_db)):
     """
-    Retourne la météo de la ville du magasin, sa comparaison à la normale hebdo de l'histo (plus chaud/ plus froid)
-    et les produits à mettre en avant pour ce magasin.
-    Renseignez le code postal d'un magasin existant, exemple 59810 pour le magasin de Lesquin
+    Retourne la météo de la ville sélectionnée, sa comparaison à la normale hebdo de l'histo (plus chaud/ plus froid)
+    et les produits à mettre en avant pour cette ville.
+    Renseignez le code postal d'une ville existante, exemple 59000 pour la ville de Lille
     """
     try:
         # 1. On appelle la fonction "Totale" du CRUD

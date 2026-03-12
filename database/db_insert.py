@@ -398,30 +398,3 @@ class DataframeLoader:
         except Exception as e:
             logger.error(f"❌ Erreur generale lors de la transformation pour la table {model.__tablename__}: {e}")
             return None
-
-        '''''''''
-            elif model == Deces:
-               expected_columns = ['nom','prénoms','sexe','date_naissance','CP_naissance','commune_naissance','pays_naissance','date_deces','CP_deces','acte_deces']
-               if not all(col in df.columns for col in expected_columns):
-                   missing_cols = [col for col in expected_columns if col not in df.columns]
-                   logger.error(f"❌ Colonnes manquantes dans le CSV pour deces: {missing_cols}")
-                   return None  # Arrêt si colonnes manquantes
-    
-               # Conversions, normalisations
-               df['nom'] = df['nom'].astype(str).str.upper().str.replace(r'^(LE|LA|LES)\s+', '',regex=True)
-               df['prenoms'] = df['prénoms'].astype(str).str.upper().str.replace(r'^(LE|LA|LES)\s+', '',regex=True)
-               df['sexe'] = pd.to_numeric(df['sexe'], errors='coerce').astype('Int64')
-               df['date_naissance'] = df['date_naissance'].apply(convert_date)
-               df['CP_naissance'] = df['CP_naissance'].astype(str)
-               df['commune_naissance'] = df['commune_naissance'].astype(str).str.upper().str.replace(r'^(LE|LA|LES)\s+', '',regex=True)
-               df['pays_naissance'] = df['pays_naissance'].astype(str).str.upper().str.replace(r'^(LE|LA|LES)\s+', '',regex=True)
-               df['date_deces'] = pd.to_datetime(df['date_deces'], errors='coerce')
-               df['CP_deces'] = df['CP_deces'].astype(str)
-               df['acte_deces'] = pd.to_numeric(df['acte_deces'], errors='coerce').astype('Int64')
-    
-               # Suppression des doublons (sur nom prenom et date_naissance)
-               df.drop_duplicates(subset=['nom', 'prenoms', 'date_naissance'], keep='first', inplace=True)
-    
-               df = df[['nom','prenoms','sexe','date_naissance','CP_naissance','commune_naissance','pays_naissance','date_deces','CP_deces','acte_deces']]
-               return df
-           '''''''''

@@ -65,6 +65,8 @@ def get_latest_file_by_suffix(directory, suffix):
 
 # --- ÉTAPE 1 : RÉFÉRENTIELS (Villes, Magasins, Produits) ---
 
+# --- ÉTAPE 1 : RÉFÉRENTIELS (Villes, Magasins, Produits) ---
+
 def insert_referentiels():
     """
     ÉTAPE 1 : Insertion des données 'statiques' (Villes, Magasins, Catégories).
@@ -74,13 +76,29 @@ def insert_referentiels():
     engine = get_engine()
     db_loader = DatabaseLoader(engine)
 
-    # 🛡️ NETTOYAGE PRÉALABLE (Ordre inverse des FK pour éviter l'erreur 42000)
-    # On utilise DELETE car TRUNCATE est interdit sur les tables référencées
+    # 🛡️ NETTOYAGE PRÉALABLE (Cible uniquement les tables de jointures/petits référentiels)
+    # On évite DELETE sur Villes et Magasins pour ne pas casser l'intégrité référentielle
     with engine.connect() as conn:
-        logger.info("🧹 Nettoyage des tables de jointures et référentiels...")
-        conn.execute(text("DELETE FROM produit_condition_meteo"))
-        conn.execute(text("DELETE FROM magasins"))
-        conn.commit()
+        with conn.begin():
+            logger.info("🧹 Nettoyage des tables de jointures et catégories...")
+
+            # Liste des tables à vider dans l'ordre (Enfants d'abord)
+            # On utilise .__tablename__ pour être sûr du nom SQL
+            tables_to_clean = [
+                ProduitConditionMeteo.__tablename__,
+                DataMeteoCondition.__tablename__,  # C'est celle-ci qui posait problème
+                CatProduits.__tablename__,
+                ConditionsMeteo.__tablename__
+            ]
+
+            for table in tables_to_clean:
+                try:
+                    # On vérifie si la table existe avant de tenter un DELETE
+                    conn.execute(text(f"DELETE FROM {table}"))
+                    logger.info(f"   ✅ Table {table} vidée.")
+                except Exception as e:
+                    # Si la table n'existe pas, on ignore l'erreur et on continue
+                    logger.warning(f"   ⚠️ Impossible de vider {table} (elle n'existe peut-être pas encore).")
 
     # LISTE ORDONNÉE (Crucial pour les Foreign Keys)
     PROCESSING_ORDER = [Ville, ConditionsMeteo, CatProduits, Magasins]
@@ -99,17 +117,32 @@ def insert_referentiels():
             if df_transformed is None or df_transformed.empty:
                 continue
 
+            # 🔄 SYNCHRONISATION VIA MERGE POUR LES VILLES (Évite l'IntegrityError)
+            if model == Ville:
+                with engine.connect() as conn:
+                    with conn.begin():
+                        logger.info("🏙️  Synchronisation MERGE : Villes")
+                        df_transformed.to_sql('#temp_villes', conn, if_exists='replace', index=False)
+                        conn.execute(text("""
+                            MERGE INTO villes AS target
+                            USING #temp_villes AS source
+                            ON (target.code_postal = source.code_postal)
+                            WHEN MATCHED THEN 
+                                UPDATE SET target.commune = source.commune
+                            WHEN NOT MATCHED THEN 
+                                INSERT (code_postal, commune) VALUES (source.code_postal, source.commune);
+                        """))
+                continue
+
             # **Cas Spécifique pour Magasins : Validation FK post-transformation**
             if model == Magasins:
                 logger.info("Validation FK post-transformation pour Magasins...")
                 valid_codes_set = db_loader.get_valid_postal_codes()
 
                 # --- SÉCURITÉ : Vérifier si la colonne corrigée existe ---
-                # Si elle n'existe pas (transformation échouée), on crée une copie de secours
                 cp_col = 'code_postal_corrige' if 'code_postal_corrige' in df_transformed.columns else 'code_postal'
 
                 if valid_codes_set:
-                    # On utilise la colonne de CP identifiée (corrigée ou originale)
                     mask_invalid = ~df_transformed[cp_col].isin(valid_codes_set)
                     inconsistent = df_transformed[mask_invalid | df_transformed[cp_col].isnull()]
 
@@ -126,19 +159,35 @@ def insert_referentiels():
 
                     # On s'assure de ne garder que les colonnes attendues par la table SQL
                     df_final_insert = df_final_insert[['adresse', 'code_postal', 'ville', 'telephone', 'url']]
-                    db_loader.insert_data(model, df_final_insert)
+
+                    # 🔄 SYNCHRONISATION VIA MERGE POUR LES MAGASINS (Évite l'erreur DELETE sur FK ventes)
+                    with engine.connect() as conn:
+                        with conn.begin():
+                            logger.info("🏪 Synchronisation MERGE : Magasins")
+                            df_final_insert.to_sql('#temp_magasins', conn, if_exists='replace', index=False)
+                            conn.execute(text("""
+                                MERGE INTO magasins AS target
+                                USING #temp_magasins AS source
+                                ON (target.adresse = source.adresse AND target.code_postal = source.code_postal)
+                                WHEN MATCHED THEN 
+                                    UPDATE SET target.telephone = source.telephone, target.url = source.url
+                                WHEN NOT MATCHED THEN 
+                                    INSERT (adresse, code_postal, ville, telephone, url) 
+                                    VALUES (source.adresse, source.code_postal, source.ville, source.telephone, source.url);
+                            """))
 
                 else:
                     logger.warning("⚠️ Validation FK impossible (DB), nettoyage minimal avant insertion.")
-                    # Même en cas d'erreur de validation, on doit renommer pour que SQL accepte
                     df_fallback = df_transformed.copy()
                     if 'code_postal_corrige' in df_fallback.columns:
                         df_fallback = df_fallback.drop(columns=['code_postal']).rename(
                             columns={'code_postal_corrige': 'code_postal'}
                         )
                     db_loader.insert_data(model, df_fallback[['adresse', 'code_postal', 'ville', 'telephone', 'url']])
+
             else:
-                # Pour les autres modèles (CatProduits, etc.)
+                # Pour les autres modèles (CatProduits, ConditionsMeteo)
+                # On peut utiliser insert_data car on a fait un DELETE préalable pour ces tables spécifiques
                 db_loader.insert_data(model, df_transformed)
 
     # Table de liaison Produits <-> Conditions
@@ -149,15 +198,23 @@ def insert_referentiels():
 
 def insert_meteo_data():
     """
-    ÉTAPE 2 : Insertion de la météo du jour avec FILTRAGE INCRÉMENTAL.
+    ÉTAPE 2 : Insertion de la météo du jour avec FULL REFRESH.
     Nouveau découpage pour l'asset Dagster 'insertion_meteo_actuelle'.
     """
-    logger.info("🚀 ÉTAPE 2 : Insertion de la météo temps réel (Anti-Join)")
+    logger.info("🚀 ÉTAPE 2 : Insertion de la météo quotidienne (Anti-Join)")
     engine = get_engine()
     db_loader = DatabaseLoader(engine)
+    # DELETE PRÉALABLE pour éviter les doublons (on peut aussi faire un upsert, mais ici on part sur du full refresh pour la météo)
+    table_meteo = DataMeteo.__tablename__
+    query = f"DELETE FROM {table_meteo}"  # table_meteo est récupéré dynamiquement dans le code de filtrage
+    with engine.connect() as conn:
+        logger.info(f"🧹 Nettoyage de la table {table_meteo} avant insertion...")
+        conn.execute(text(query))
+        conn.commit()
+        logger.info(f"🧹 Nettoyage de la table {table_meteo} effectué !")
 
     file_path = get_latest_file_by_suffix(FILE_DIRECTORY, MODEL_TO_FILE.get(DataMeteo))
-
+    
     if file_path:
         loader = DataframeLoader(file_path)
         df_transformed = loader.transform(DataMeteo, db_loader=db_loader)
@@ -480,7 +537,7 @@ def populate_match_data_meteo_conditions(engine, db_loader: DatabaseLoader, df_n
 
 def process_historical_stats(engine, db_loader: DatabaseLoader, file_directory: str):
     """
-    Fonction Spéciale Examen :
+    Fonction Spéciale :
     Lit le dernier fichier Parquet disponible (meteo_bigdata_*.parquet) et l'intègre.
     """
     logger.info("--- 🌩️ Début Traitement Big Data : Stats Climatiques ---")
@@ -556,35 +613,55 @@ def process_historical_stats(engine, db_loader: DatabaseLoader, file_directory: 
         df_to_insert = df_final[cols_finales].copy()
         df_to_insert = df_to_insert.drop_duplicates(subset=['code_postal', 'semaine', 'annee'])
 
-        # --- NETTOYAGE ET INSERTION PAR BLOCS AVEC COMMITS FORCÉS ---
+        # --- STRATÉGIE UPSERT (HISTORISATION SANS DOUBLONS) ---
         from sqlalchemy import text
 
-        # 1. Vidage de la table
-        with engine.connect() as connection:
-            logger.info("   🧹 Vidage de la table stats_climat (TRUNCATE)...")
-            connection.execute(text("TRUNCATE TABLE stats_climat"))
-            connection.commit()
+        # 1. On crée une table temporaire pour charger les nouvelles données du fichier
+        # Sur SQL Server, les tables commençant par # sont temporaires et locales à la connexion
+        with engine.begin() as connection:
+            logger.info("   🏗️ Préparation de la table temporaire...")
+            connection.execute(text("""
+                        CREATE TABLE #temp_stats (
+                            code_postal VARCHAR(10),
+                            semaine INT,
+                            annee INT,
+                            temp_moy_hist FLOAT,
+                            pluie_moy_hist FLOAT,
+                            temp_min_record FLOAT,
+                            temp_max_record FLOAT
+                        )
+                    """))
 
-        # 2. Insertion massive découpée manuellement pour forcer Azure à valider les données au fur et à mesure
-        chunk_size = 100000
-        total_rows = len(df_to_insert)
-        logger.info(f"   🚀 Insertion de {total_rows:,} lignes par blocs de {chunk_size}...")
+            # 2. Insertion massive dans la table temporaire
+            # C'est très rapide car il n'y a pas d'index ni de contraintes ici
+            df_to_insert.to_sql('#temp_stats', connection, if_exists='append', index=False)
 
-        for i in range(0, total_rows, chunk_size):
-            chunk = df_to_insert.iloc[i: i + chunk_size]
+            # 3. La Magie du MERGE (L'Upsert de SQL Server)
+            # On compare la table cible avec la table temp sur la clé (code_postal, semaine, annee)
+            logger.info("   🔄 Synchronisation (MERGE) des statistiques...")
+            upsert_query = text("""
+                        MERGE INTO stats_climat AS target
+                        USING #temp_stats AS source
+                        ON (target.code_postal = source.code_postal 
+                            AND target.semaine = source.semaine 
+                            AND target.annee = source.annee)
 
-            # On insère le bloc sans method='multi' pour SQL Server
-            chunk.to_sql(
-                'stats_climat',
-                engine,
-                if_exists='append',
-                index=False
-            )
+                        -- SI MATCH : On met à jour (au cas où les relevés ont été affinés)
+                        WHEN MATCHED THEN
+                            UPDATE SET 
+                                target.temp_moy_hist = source.temp_moy_hist,
+                                target.pluie_moy_hist = source.pluie_moy_hist,
+                                target.temp_min_record = source.temp_min_record,
+                                target.temp_max_record = source.temp_max_record
 
-            current_progress = min(i + chunk_size, total_rows)
-            logger.info(f"   ✅ Progrès : {current_progress:,} / {total_rows:,} lignes validées en base.")
+                        -- SI PAS DE MATCH : C'est une nouvelle semaine/année, on insère
+                        WHEN NOT MATCHED THEN
+                            INSERT (code_postal, semaine, annee, temp_moy_hist, pluie_moy_hist, temp_min_record, temp_max_record)
+                            VALUES (source.code_postal, source.semaine, source.annee, source.temp_moy_hist, source.pluie_moy_hist, source.temp_min_record, source.temp_max_record);
+                    """)
 
-        logger.info("   ✅ Insertion Big Data terminée avec succès !")
+            result = connection.execute(upsert_query)
+            logger.info(f"   ✅ Synchronisation terminée (Historique préservé).")
 
     except Exception as e:
         logger.exception(f"❌ Erreur lors du traitement Big Data : {e}")
@@ -602,8 +679,8 @@ def main():
 
     # Orchestration des briques factorisées
     insert_referentiels() # insertion des référentiels (villes, magasins, catégories), avec deletions préalable des données déjà présentes pour éviter les doublons
-    insert_meteo_data() # insertion incrémentale de la météo du jour, avec deletions préalable des données météo déjà présentes pour éviter les doublons
-    insert_stats_climat() # fonction insertion big data des historiques météo, avec deletions préalable des données déjà présentes pour éviter les doublons
+    insert_meteo_data() # insertion de la météo du jour, avec deletions préalable des données météo déjà présentes pour éviter les doublons
+    insert_stats_climat() # fonction insertion big data des historiques météo
 
     logger.info("✅ Pipeline terminé avec succès.")
 

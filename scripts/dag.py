@@ -380,14 +380,21 @@ ingestion_job = define_asset_job(
 # Définition d'un schedule pour exécuter le job pour local files de manière récurrente (11h30 chaque jour)
 cron_local_files = ScheduleDefinition(
     job=all_local_files_job,
-    cron_schedule="30 11 * * *",  # Exécuter tous les jours à 13h
+    cron_schedule="30 5 * * *",  # Exécuter tous les jours à 5h30
     execution_timezone="Europe/Paris"  # Fuseau horaire pour l'exécution
 )
 
 api_daily_refresh_schedule = ScheduleDefinition(
     name="daily_api_deployment_schedule",
     target=AssetSelection.groups("insertion_bdd", "azure_refresh"),
-    cron_schedule="30 5 * * *", # Tous les jours à 05h30
+    cron_schedule="30 8 * * *", # Tous les jours à 08h30
+    execution_timezone="Europe/Paris",
+)
+
+semestriel_stats_schedule = ScheduleDefinition(
+    name="schedule_stats_clim_semestriel",
+    target=AssetSelection.assets("asset_stats_climat"),
+    cron_schedule="0 4 1 */6 *", # A 04:00 le 1er jour du mois, tous les 6 mois (en janvier et en juillet)
     execution_timezone="Europe/Paris",
 )
 """
@@ -680,7 +687,7 @@ defs = Definitions(
         validate_database_content,
     ],
     jobs = [all_local_files_job],  # Ajouter les jobs définis
-    schedules = [cron_local_files],  # Ajouter les schedules définis
+    schedules = [cron_local_files, api_daily_refresh_schedule, semestriel_stats_schedule],  # Ajouter les schedules définis
     executor = multiprocess_executor.configured(
     {
         # 'max_concurrent' nb max de processus que Dagster peut lancer en même temps, bon ratio = nb de cœurs de mon CPU.
@@ -688,7 +695,6 @@ defs = Definitions(
     }
     )
 )
-
 
 if __name__ == "__main__": # Exécuter les fonctions de collecte pour tester le script
     insee_raw_file=insee_raw_file()  # Collecte des données

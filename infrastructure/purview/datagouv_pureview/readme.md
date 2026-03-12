@@ -1,4 +1,4 @@
-Procédure d'ajout automatisé d'utilisateurs Pureview à un groupe de sécurité via un script Bash et Azure CLI
+## Procédure d'ajout automatisé d'utilisateurs Pureview à un groupe de sécurité via un script Bash et Azure CLI
 
 ###  Vérifier les prérequis avant d'exécuter le script
 - avoir rempli le fichier CSV avec les emails des utilisateurs (voir section "Pré-requis")

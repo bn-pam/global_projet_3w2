@@ -315,3 +315,68 @@ graph TD
     classDef orange fill:#fff3cd,stroke:#ffc107,stroke-width:2px;
     classDef purple fill:#f3e5f5,stroke:#9c27b0,stroke-width:2px;
 ```
+
+### Schéma global de l'ETL depuis les sources jusqu'à la mise à disposition des données :
+```mermaid
+graph TD
+    subgraph Sources ["Sources de données"]
+        A(API OpenWeather) 
+        C(Scraping Magasin Selenium)
+        D(CSV INSEE)
+        E[(BDD SQL Cat Produits)]
+        H(Parquet Historiques météo)
+        F(CSV Conditions Météo)
+    end
+
+    subgraph Pipeline ["Orchestration Dagster"]
+        Z[Collecte scripts Python / Pandas]
+        B[Nettoyage & Agrégation]
+    end
+
+    subgraph Stockage ["Double Destination"]
+        subgraph DataLake ["Azure Data Lake Storage"]
+            Y{{Fichiers CSV & Parquet}}
+        end
+        subgraph Database ["Azure SQL Server"]
+            Y2[(Azure SQL Database 
+            &
+            Tables relationnelles)] 
+        end
+    end
+
+    subgraph Exposition ["API FastAPI (C12)"]
+        G{⚙️ Router} 
+        G1["/mag-catproduit/ : 
+        Recommandations produit Magasin"]
+        G2["/ville-catproduit/ : 
+        Recommandations produit par ville"]
+    end
+
+    A & C & D & E & H & F --> Z
+    Z --> B
+    B -- Historisation --> Y
+    B -- Ingestion --> Y2
+    Y2 --> G
+    G --> G1 & G2
+
+  
+     %% Optional: Styling nodes for clarity
+    classDef source fill:#0e8000,stroke:#333,stroke-width:2px;
+    classDef process fill:#ccf,stroke:#333,stroke-width:2px;
+    classDef database fill:#315ef8,stroke:#333,stroke-width:2px;
+    classDef api fill:#d09e01,stroke:#333,stroke-width:2px;
+    classDef endpoint fill:#d0c001,stroke:#333,stroke-width:2px;
+    classDef routes fill:#d0c001,stroke:#333,stroke-width:2px;
+    %% Définition de la classe pour forcer le texte en noir
+    classDef texteNoir color:black;
+
+    %% Application de la classe à tous les noeuds (A, B, C, ...)
+    class A,B,C,D,E,F,G,X,L,M,Y2,Z,H texteNoir;
+    class A,C,D,E,F,H source;
+    class Z,B process;
+    class Y2,E database; 
+    class G api;
+    class X,L,M endpoint; 
+    class G1,G2 routes;
+    class G1,G2 texteNoir; 
+```

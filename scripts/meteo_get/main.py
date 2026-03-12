@@ -1,9 +1,7 @@
-#from .api_call_day import call_api, load_coordinates_from_csv
 from .api_call_day_multi import call_api_multithreaded, load_geo_metadata
 from .pipeline import save_results_to_csv, save_results_to_csv2, save_results_to_json, save_results_to_ndjson
 from .config import local_directory, subrepertoire, IRIS_CONTOURS_FILE
 from datetime import datetime
-#from datalake_save import save_to_datalake
 import os  # pour gérer les chemins de fichiers et répertoires
 from dotenv import load_dotenv  # pour charger les variables d'environnement depuis un fichier .env
 
@@ -14,12 +12,6 @@ load_dotenv()
 
 def main(): # fonction principale pour exécuter le script
     datejour = date.strftime("%Y-%m-%d")  # formater la date pour l'utiliser dans le nom du fichier
-
-    ####### Chargement des métadonnées géographiques INSEE #######
-    ### version classique (un appel API par ville de façon linéaire) ###
-    #api_requests = load_coordinates_from_csv() # charger mes coordonnées csv pour chaque ville
-    ####### Appels API pour récupérer les données météo #######
-    #results2 = call_api(api_requests) # appeler la fonction call_api pour chaque date et ville pour obtenir mes résultats, tels une liste results2
 
     ### version multi-threadée (plusieurs appels API en parallèle) ###
     ####### Chargement des métadonnées géographiques INSEE #######

@@ -1,9 +1,9 @@
 # routers.py pour définir les routes de l'API
-from schemas import DataMeteoMagasins, VilleMeteoCatProduits, DataMeteoVille, MagMeteoCatProduits, MagHistoMeteo, MagMeteoCatProduitsHisto
+from schemas import DataMeteoMagasins, VilleMeteoCatProduits, DataMeteoVille, MagMeteoCatProduits, MagHistoMeteo, MagMeteoCatProduitsHisto, VilleMeteoCatProduitsHisto
 # Importe les schémas Pydantic pour la validation des données
 
 from database_app import get_db # Importe la dépendance de session BDD
-from crud import get_ville_meteo_from_db_orm, get_mag_meteo_from_db_orm, get_ville_catproduit_from_db_orm, get_mag_catproduit_from_db_orm, get_mag_produit_and_stats_from_db, get_meteo_stats_comparison# Importe la fonction CRUD pour récupérer les données
+from crud import get_ville_produit_and_stats_from_db, get_ville_meteo_from_db_orm, get_mag_meteo_from_db_orm, get_ville_catproduit_from_db_orm, get_mag_catproduit_from_db_orm, get_mag_produit_and_stats_from_db, get_meteo_stats_comparison# Importe la fonction CRUD pour récupérer les données
 from auth import check_api_key # Importe la fonction de vérification du secret API
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session

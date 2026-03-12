@@ -29,41 +29,57 @@ Voici comment les données circulent dans le projet :
 graph TD
     Start["▶️ Lancement du processus"]
     
-    subgraph "Collecte des données (peut s'exécuter en parallèle)"
-        Meteo["Script Météo"]
-        INSEE["Script INSEE"]
-        BDD_cat["Script BDD Azure"]
-        Historique_Meteo["Script Historique Météo"]
-        Scraping_List["Script Scraping (Liste Magasins)"] --> Scraping_Details["Script Scraping (Détails Magasins)"]
-        
+    subgraph "Collecte et Stockage (Data Lake)"
+        Meteo["Script data météo"] --> Out_Meteo["meteo.csv"]
+        INSEE["Script INSEE"] --> Out_INSEE["insee.csv"]
+        BDD_cat["Script BDD Azure"] --> Out_BDD_cat["cat_produits.csv"]
+        Hist_Meteo["Script Historique Météo"] --> Out_Hist_Meteo["historique_meteo.parquet"]
+        Scrap_List["Scraping Liste"] --> Out_List["liste_magasins.csv"]--> Scrap_Details["Scraping Détails"] --> Out_Details["data_magasins.csv"]
+        Conditions_Meteo["Script conditions météo"] --> Out_Conditions_Meteo["conditions_meteo.csv"]
     end
 
-    subgraph "Traitement et Sauvegarde"
-        Meteo --> Output_Meteo["Fichier meteo.csv sur Data Lake"]
-        INSEE --> Output_INSEE["Fichier insee.csv sur Data Lake"]
-        BDD_cat --> Output_BDD_cat["Fichier cat_produits sur Data Lake"]
-        Historique_Meteo --> Output_Historique_Meteo["Fichier historique meteo sur Data Lake"]
+    Start --> Meteo & INSEE & BDD_cat & Scrap_List & Hist_Meteo & Conditions_Meteo
+
+    %% Section Insertion BDD
+    subgraph "Insertion Base de Données"
+        direction TB
+        Step1["1. Insertion Référentiels <br/> (Villes, Magasins, CatProduits, Conditions_meteo <br/> & liaison catproduits/conditions_meteo)"]
+        Step2["2.a Insertion data_meteo (quotidienne) <br/> + liaison avec référentiel conditions météo"]
+        Step3["2.b Insertion Historique Météo"]
         
-        %% Le seul lien séquentiel est ici
-        Scraping_List --> Output_List["Fichier liste_magasins.csv sur Data Lake"]
-        Scraping_Details --> Output_Details["Fichier data_magasins.csv sur Data Lake"]
+        Step1 --> Step2 
+        Step1 --> Step3
     end
 
-    %% Dépendances de démarrage
-    Start --> Meteo
-    Start --> INSEE
-    Start --> BDD_cat
-    Start --> Scraping_List
-    Start --> Historique_Meteo
+    Out_INSEE & Out_List & Out_Details & Out_BDD_cat & Out_Conditions_Meteo --> Step1
+    Out_Meteo --> Step2
+    Out_Hist_Meteo --> Step3
 
-    %% Point de fin
-    Output_Meteo --> Fin["✅ Fin du processus"]
-    Output_INSEE --> Fin
-    Output_BDD_cat --> Fin
-    Output_List --> Fin
-    Output_Details --> Fin
-    Output_Historique_Meteo --> Fin
-```
+    %% Section Vérification
+    subgraph "Qualité & Intégrité"
+        Check_BDD["✅ Vérification BDD <br/> (Data Quality)"]
+    end
+
+    Step3 --> Check_BDD
+
+    %% Section API
+    subgraph "Déploiement API"
+        Build_API["📦 Création Image <br/> Docker API"]
+        Refresh_API["🔄 Refresh / <br/> Redéploiement Service"]
+        Check_API["✅ Healthcheck <br/> API OK?"]
+        
+        Build_API --> Refresh_API --> Check_API
+    end
+
+    Check_BDD -- "Succès" --> Build_API
+    Check_API -- "OUI" --> Fin["🏁 Fin du processus (Prêt)"]
+    Check_API -- "NON" --> Alert["⚠️ Alerte Échec"]
+    
+    %% Style pour compacter
+    style Build_API px:3
+    style Refresh_API px:3
+    style Check_API px:3
+```    
 
 Flux de données :
 
@@ -166,7 +182,7 @@ graph LR
     end
 
     subgraph Déclencheur
-      T1(Schedule: 12:30 Daily):::trigger -.-> A1
+      T1(Schedule: 06:30 AM Daily):::trigger -.-> A1
       T1 -.-> C1
       T1 -.-> D1
       T1 -.-> A2

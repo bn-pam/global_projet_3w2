@@ -276,3 +276,42 @@ erDiagram
     VILLES||--o{MAGASINS:"accueille"
 
 ```
+
+```mermaid
+graph TD
+    subgraph Asset_References ["Asset: Référentiels (Couleur: Bleu)"]
+        direction TB
+        F04[(Table Villes)]:::blue
+        F10[(Table Seuils)]:::blue
+        F02[(Table Catégories)]:::blue
+        F_Cond[(Table Conditions)]:::blue
+    end
+
+    subgraph Asset_Retail ["Asset: Retail (Couleur: Vert)"]
+        F03[(Table Magasins)]:::green
+    end
+
+    subgraph Asset_Measures ["Asset: Insertion Quotidienne (Couleur: Orange)"]
+        F01[(Table MesuresMeteo)]:::orange
+    end
+
+    subgraph Asset_History ["Asset: Historique (Couleur: Violet)"]
+        F05[(Table StatsClimat)]:::purple
+    end
+
+    %% Liens de dépendance (Jointures)
+    F04 --> F03
+    F03 --> F02
+    
+    F04 --> F01
+    F_Cond --> F01
+    
+    F04 --> F05
+    F10 --> F05
+
+    %% Styles
+    classDef blue fill:#d1e9ff,stroke:#007bff,stroke-width:2px;
+    classDef green fill:#d4edda,stroke:#28a745,stroke-width:2px;
+    classDef orange fill:#fff3cd,stroke:#ffc107,stroke-width:2px;
+    classDef purple fill:#f3e5f5,stroke:#9c27b0,stroke-width:2px;
+```

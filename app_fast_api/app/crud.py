@@ -168,7 +168,7 @@ def get_meteo_stats_comparison(db: Session, code_postal_param: int) -> list[dict
             StatsClimat.semaine,
             func.avg(StatsClimat.temp_moy_hist).label("temp_moy_normale")
         )
-        .group_by(StatsClimat.code_postal, StasClimat.semaine)
+        .group_by(StatsClimat.code_postal, StatsClimat.semaine)
         .subquery()
     )
 
@@ -230,6 +230,85 @@ def get_meteo_stats_comparison(db: Session, code_postal_param: int) -> list[dict
             })
     return results_list
 
+def get_ville_produit_and_stats_from_db(db: Session, code_postal_param: int) -> list[dict]:
+    """
+    Combine la comparaison aux normales historiques et la suggestion de produits
+    basée sur la table Ville (sans dépendance aux Magasins).
+    """
+
+    # --- ÉTAPE 1 : Agrégation des stats historiques (Moyenne sur 10-12 ans par semaine) ---
+    stats_avg = (
+        select(
+            StatsClimat.code_postal,
+            StatsClimat.semaine,
+            func.avg(StatsClimat.temp_moy_hist).label("temp_moy_normale")
+        )
+        .group_by(StatsClimat.code_postal, StatsClimat.semaine)
+        .subquery()
+    )
+
+    # --- ÉTAPE 2 : Requête principale avec jointures météo et produits ---
+    stmt = (
+        select(
+            Ville.commune,
+            Ville.code_postal,
+            DataMeteo.date,
+            DataMeteo.temp_day,            # Température réelle
+            stats_avg.c.temp_moy_normale,  # Normale de saison
+            stats_avg.c.semaine,           # Numéro de semaine ISO
+            ConditionsMeteo.type_condition,
+            CatProduits.cat,
+            CatProduits.sous_cat
+        )
+        .distinct()
+        .select_from(Ville)
+        # Jointure Ville -> Météo réelle
+        .join(DataMeteo, Ville.code_postal == DataMeteo.code_postal)
+        # Jointure Météo -> Conditions -> Produits
+        .join(DataMeteoCondition, DataMeteo.id == DataMeteoCondition.data_meteo_id)
+        .join(ConditionsMeteo, DataMeteoCondition.condition_meteo_id == ConditionsMeteo.id)
+        .join(ProduitConditionMeteo, ConditionsMeteo.id == ProduitConditionMeteo.condition_meteo_id)
+        .join(CatProduits, ProduitConditionMeteo.cat_produit_id == CatProduits.id)
+        # Jointure sur la semaine ISO (SQL Server / PostgreSQL)
+        .join(
+            stats_avg,
+            and_(
+                Ville.code_postal == stats_avg.c.code_postal,
+                stats_avg.c.semaine == func.datepart(literal_column("iso_week"), DataMeteo.date)
+            )
+        )
+        .where(Ville.code_postal == code_postal_param)
+        .order_by(DataMeteo.date.desc())
+    )
+
+    query_result = db.execute(stmt).fetchall()
+
+    results_list = []
+    for row in query_result:
+        # Calcul de l'écart thermique
+        ecart = row.temp_day - row.temp_moy_normale
+
+        # Logique de statut (identique à votre fonction de référence)
+        if ecart > 5: status = "Beaucoup plus chaud"
+        elif ecart > 1: status = "Plus chaud"
+        elif ecart < -5: status = "Beaucoup plus froid"
+        elif ecart < -1: status = "Plus froid"
+        else: status = "De saison"
+
+        results_list.append({
+            "ville": row.commune,
+            "code_postal": row.code_postal,
+            "date": row.date,
+            "meteo_temp": round(row.temp_day, 1),
+            "meteo_condition": row.type_condition,
+            "meteo_analyse": status,
+            "ecart_normale": round(ecart, 1),
+            "temp_normale_saison": round(row.temp_moy_normale, 1),
+            "produit_categorie": row.cat,
+            "produit_suggestion": row.sous_cat
+        })
+
+    return results_list
 
 def get_mag_produit_and_stats_from_db(db: Session, code_postal_param: int) -> list[dict]:
     """
@@ -260,7 +339,7 @@ def get_mag_produit_and_stats_from_db(db: Session, code_postal_param: int) -> li
         ConditionsMeteo.type_condition,
         CatProduits.cat,
         CatProduits.sous_cat
-    ).distinct() # ✨ MODIF : Ajout de distinct pour stopper l'erreur 500
+    ).distinct() # Ajout de distinct pour stopper l'erreur 500
     .select_from(Magasins)
     .join(Ville, Magasins.code_postal == Ville.code_postal)
     .join(DataMeteo, Ville.code_postal == DataMeteo.code_postal)
@@ -279,7 +358,7 @@ def get_mag_produit_and_stats_from_db(db: Session, code_postal_param: int) -> li
     )
     .where(Magasins.code_postal == code_postal_param)
     .order_by(DataMeteo.date.desc())
-    .limit(100)) # ✨ MODIF : Sécurité pour le timeout
+    .limit(100)) # Sécurité pour le timeout
 
     query_result = db.execute(stmt).fetchall()
 

@@ -157,6 +157,35 @@ async def read_meteo_analyse(code_postal: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail="Erreur interne serveur")
 
 
+@router.get("/ville-catproduit-histometeo/{code_postal}",  # URL de l'endpoint
+            dependencies=[Depends(check_api_key)],  # Vérifie le secret API avant d'accéder à l'endpoint
+            response_model=List[VilleMeteoCatProduitsHisto],  # Définit le format de la réponse attendue
+            tags=["BDD SQL CatMagMeteo"]  # Pour la documentation Swagger UI
+            )
+async def read_marketing_context(code_postal: int, db: Session = Depends(get_db)):
+    """
+    Retourne la météo de la ville du magasin, sa comparaison à la normale hebdo de l'histo (plus chaud/ plus froid)
+    et les produits à mettre en avant pour ce magasin.
+    Renseignez le code postal d'un magasin existant, exemple 59810 pour le magasin de Lesquin
+    """
+    try:
+        # 1. On appelle la fonction "Totale" du CRUD
+        results = get_ville_produit_and_stats_from_db(db, code_postal)
+
+        # 2. Gestion du cas "Pas de données"
+        if not results:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Magasin inconnu ou pas de données météo pour le CP {code_postal}"
+            )
+
+        return results
+
+    except Exception as e:
+        # En cas de crash imprévu, on loggue l'erreur pour comprendre
+        print(f"Erreur API : {e}")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
+
 @router.get("/mag-catproduit-histometeo/{code_postal}",  # URL de l'endpoint
     dependencies=[Depends(check_api_key)], # Vérifie le secret API avant d'accéder à l'endpoint
     response_model=List[MagMeteoCatProduitsHisto],  # Définit le format de la réponse attendue

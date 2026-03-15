@@ -27,7 +27,6 @@ from functools import wraps
 import logging
 
 # autres imports nécessaires pour instancier l'image de l'API Azure
-import os
 import subprocess
 import requests
 import time
@@ -357,19 +356,40 @@ def asset_stats_climat(context, meteo_parquet_file):
 
     context.log.info("✅ Insertion terminée avec succès.")
 
-# Définition d'un job Dagster pour exécuter les assets des fichiers locaux
-all_local_files_job = define_asset_job(
-    name = "all_local_files_job",
-    selection = AssetSelection.groups("local_files"),
-    description = "Collecte des fichiers locaux pour les données INSEE, magasins, météo et catégories."
+# remplacement de all_local_files_job par des jobs plus spécifiques pour chaque fréquence de collecte, pour plus de clarté et de contrôle
+# Job Annuel (INSEE)
+insee_job = define_asset_job(
+    name="insee_job",
+    selection=AssetSelection.assets("insee_raw_file")
 )
 
+# Job Semestriel (Historique Météo Parquet)
+meteo_histo_job = define_asset_job(
+    name="meteo_histo_job",
+    selection=AssetSelection.assets("meteo_parquet_file")
+)
+
+# Job Hebdomadaire (Magasins et Catégories)
+# Note: On groupe les deux car ils ont la même fréquence
+weekly_reference_job = define_asset_job(
+    name="weekly_reference_job",
+    selection=AssetSelection.assets("maglist_raw_files", "category_raw_file")
+)
+
+# Job Quotidien (Météo du jour)
+daily_meteo_job = define_asset_job(
+    name="daily_meteo_job",
+    selection=AssetSelection.assets("meteo_raw_file")
+)
+
+#Job de sauvegarde vers le Data Lake, qui regroupe tous les fichiers locaux
 # Définition d'un job Dagster pour transférer les fichiers vers le Data Lake
 all_datalake_files_job = define_asset_job(
     name = "all_datalake_files_job",
     selection = AssetSelection.groups("datalake_files"),
     description = "Transfert des fichiers collectés vers le Data Lake."
 )
+
 # Définition d'un job Dagster pour ingérer les fichiers dans la BDD
 ingestion_job = define_asset_job(
     name = "ingestion_job",
@@ -377,41 +397,43 @@ ingestion_job = define_asset_job(
     description = "Transfert des fichiers collectés vers le Data Lake."
 )
 
-# Définition d'un schedule pour exécuter le job pour local files de manière récurrente (11h30 chaque jour)
-cron_local_files = ScheduleDefinition(
-    job=all_local_files_job,
-    cron_schedule="30 5 * * *",  # Exécuter tous les jours à 5h30
-    execution_timezone="Europe/Paris"  # Fuseau horaire pour l'exécution
+# Définition des schedules pour lancer les jobs des fichiers locaux
+# 1. INSEE : 1 fois par an (le 1er Janvier à 02h00)
+insee_schedule = ScheduleDefinition(
+    job=insee_job,
+    cron_schedule="0 2 1 1 *",
+    execution_timezone="Europe/Paris",
 )
 
+# 2. Historique Météo Parquet : 2 fois par an (1er Janvier et 1er Juillet à 02h00)
+meteo_histo_schedule = ScheduleDefinition(
+    job=meteo_histo_job,
+    cron_schedule="0 2 1 1,7 *",
+    execution_timezone="Europe/Paris",
+)
+
+# 3. Scraping Magasins & Catégories : 1 fois par semaine
+# Le "meilleur jour" (moins de trafic) est souvent le Dimanche ou le Lundi très tôt. Ici, j'ai choisi le Lundi à 03h00 du matin.
+weekly_schedule = ScheduleDefinition(
+    job=weekly_reference_job,
+    cron_schedule="0 3 * * 1",
+    execution_timezone="Europe/Paris",
+)
+
+# 4. Météo quotidienne : Tous les jours à 07h00
+daily_meteo_schedule = ScheduleDefinition(
+    job=daily_meteo_job,
+    cron_schedule="0 7 * * *",
+    execution_timezone="Europe/Paris",
+)
+
+# job pour relancer le rafraîchissement de l'API Azure tous les jours, après la mise à jour de la BDD
 api_daily_refresh_schedule = ScheduleDefinition(
     name="daily_api_deployment_schedule",
     target=AssetSelection.groups("insertion_bdd", "azure_refresh"),
     cron_schedule="30 8 * * *", # Tous les jours à 08h30
     execution_timezone="Europe/Paris",
 )
-
-semestriel_stats_schedule = ScheduleDefinition(
-    name="schedule_stats_clim_semestriel",
-    target=AssetSelection.assets("asset_stats_climat"),
-    cron_schedule="0 4 1 */6 *", # A 04:00 le 1er jour du mois, tous les 6 mois (en janvier et en juillet)
-    execution_timezone="Europe/Paris",
-)
-"""
-# Définition d'un schedule pour transférer les fichiers vers le Data Lake, seulement si des fichiers ont été collectés
-cron_datalake_files = ScheduleDefinition(
-    job=all_datalake_files_job,
-    cron_schedule="0 14 * * *",  # Exécuter tous les jours à 14h
-    execution_timezone="Europe/Paris"  # Fuseau horaire pour l'exécution
-)
-"""
-
-"""
-# Définition d'un capteur pour déclencher le job de collecte des fichiers locaux
-@sensor(job=all_datalake_files_job, minimum_interval_seconds=60*60*24)  # Vérifier toutes les 24 heures
-
-"""
-
 
 @asset(
     group_name="validation_bdd",
@@ -611,7 +633,7 @@ def verify_api_health(context: AssetExecutionContext, deploy_azure_container: di
                 context.log.warning(f"⚠️ L'API répond avec le code {response.status_code}. Nouvel essai...")
         except requests.exceptions.RequestException as e:
             context.log.warning(
-                f"⚠️ Échec de connexion ({e}). Le conteneur démarre peut-être... ({i + 1}/{max_retries})")
+                f"⚠️ Échec de connexion ({e}). Le conteneur {unique_container_name} démarre peut-être... ({i + 1}/{max_retries})")
 
         time.sleep(wait_seconds)
 
@@ -686,8 +708,21 @@ defs = Definitions(
         verify_api_health,
         validate_database_content,
     ],
-    jobs = [all_local_files_job],  # Ajouter les jobs définis
-    schedules = [cron_local_files, api_daily_refresh_schedule, semestriel_stats_schedule],  # Ajouter les schedules définis
+    jobs=[
+        insee_job,
+        meteo_histo_job,
+        weekly_reference_job,
+        daily_meteo_job,
+        all_datalake_files_job,  # Optionnel pour déclencher manuellement le transfert vers le Data Lake
+        ingestion_job
+    ],
+    schedules=[
+        insee_schedule,  # Annuel (INSEE)
+        meteo_histo_schedule,  # Semestriel (à 3h)
+        weekly_schedule,  # Hebdomadaire (Magasins et cats produits)
+        daily_meteo_schedule,  # Quotidien (Météo à 7h)
+        api_daily_refresh_schedule  # Quotidien (Refresh conteneur Azure à 8h30)
+    ],
     executor = multiprocess_executor.configured(
     {
         # 'max_concurrent' nb max de processus que Dagster peut lancer en même temps, bon ratio = nb de cœurs de mon CPU.

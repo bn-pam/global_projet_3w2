@@ -71,7 +71,7 @@ resource "azurerm_resource_group" "rg" {
 
 # Module 'identity': Responsable de la création de l'Application Azure AD et du Service Principal.
 module "identity" {
-  source = "./identity" # Chemin relatif vers votre dossier de module 'identity'
+  source = "identity" # Chemin relatif vers votre dossier de module 'identity'
 
   # Passage des variables du module racine vers les inputs du module 'identity'
   application_display_name = var.application_display_name
@@ -81,7 +81,7 @@ module "identity" {
 # Module 'secrets_and_permissions': Gère la création du Key Vault, le stockage des secrets du SP,
 # et l'attribution des permissions sur le Data Lake et le Key Vault.
 module "secrets_and_permissions" {
-  source = "./secrets_and_permissions" # Chemin relatif vers votre dossier de module 'secrets_and_permissions'
+  source = "secrets_and_permissions" # Chemin relatif vers votre dossier de module 'secrets_and_permissions'
 
   # Inputs provenant des variables globales du module racine
   resource_group_name         = azurerm_resource_group.rg.name # Référence au nom du groupe de ressources créé ci-dessus
